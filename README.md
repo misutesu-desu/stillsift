@@ -1,14 +1,14 @@
-# Kare Ayırıcı
+# Stillsift
 
 A Windows app that splits videos into frames. You pick what gets saved: every frame, a few per second, a fixed total, or one per scene. It can skip blurry frames and near-duplicates, and pick the sharpest frame out of each interval.
 
 Everything runs locally. Nothing is uploaded.
 
-[Website](https://misutesu.com/kare-ayirici/) · [Download](../../releases/latest) · [Türkçe](README.tr.md)
+[Website](https://misutesu.com/stillsift/) · [Download](../../releases/latest) · [Türkçe](README.tr.md)
 
 ## Download
 
-Grab `KareAyirici.exe` from the [latest release](../../releases/latest). It's a single file, no installer.
+Grab `Stillsift.exe` from the [latest release](../../releases/latest). It's a single file, no installer.
 
 The exe isn't code signed, so SmartScreen will probably warn you the first time. Click More info, then Run anyway. If you'd rather not trust a binary, see [Run from source](#run-from-source).
 
@@ -29,9 +29,9 @@ Two options make the result a lot more usable:
 - **Sharpest of each interval.** Instead of the frame that happens to land on the timestamp, it takes the sharpest one in that interval. If you ask for 300 frames from a shaky drone clip, you get the 300 least blurry ones, spread evenly.
 - **Skip blurry and similar frames.** A sharpness threshold drops motion blur. A similarity check drops frames that look almost the same as the last one written, which matters a lot for talking heads and static shots.
 
-Output can be PNG, JPG or WebP, optionally downscaled. File names come from a template like `{video}_{zaman}`, which gives `holiday_00-01-04-920.png`. The fields are Turkish: `{kare}` is the frame number, `{zaman}` the timestamp, `{sira}` the output order. You can also get a CSV with the frame number, time and sharpness score of every saved frame, and a contact sheet with a grid of the results.
+Output can be PNG, JPG or WebP, optionally downscaled. File names come from a template like `{video}_{time}`, which gives `holiday_00-01-04-920.png`. The fields are `{video}`, `{frame}` for the frame number, `{time}` for the timestamp and `{index}` for the output order. You can also get a CSV with the frame number, time and sharpness score of every saved frame, and a contact sheet with a grid of the results.
 
-Frames go into a `videoname_kareler` folder next to each video unless you pick another location.
+Frames go into a `videoname_frames` folder next to each video unless you pick another location.
 
 The interface is English by default and can be switched to Turkish. There's a light and a dark theme, and settings are remembered between runs.
 
@@ -50,10 +50,10 @@ Building a LoRA or other training dataset from long videos, without wading throu
 Needs Python 3.9 or newer.
 
 ```
-git clone https://github.com/misutesu-desu/kare-ayirici
-cd kare-ayirici
+git clone https://github.com/misutesu-desu/stillsift
+cd stillsift
 pip install ".[dnd]"
-kare-ayirici
+stillsift
 ```
 
 To try it without installing: `pip install opencv-python-headless numpy tkinterdnd2`, then `python calistir.py`.
@@ -62,7 +62,7 @@ Run the tests with `pip install ".[test,dnd]"` and `pytest`. Build the exe yours
 
 ## Support
 
-Kare Ayırıcı is free and will stay that way. If it saved you an afternoon of scrubbing through footage, [sponsoring me on GitHub](https://github.com/sponsors/misutesu-desu) is the best way to keep it maintained. Bug reports and feature ideas in [Issues](../../issues) help too.
+Stillsift is free and will stay that way. If it saved you an afternoon of scrubbing through footage, [sponsoring me on GitHub](https://github.com/sponsors/misutesu-desu) is the best way to keep it maintained. Bug reports and feature ideas in [Issues](../../issues) help too.
 
 ## License
 

@@ -1,6 +1,6 @@
-# Kare Ayırıcı
+# Stillsift
 
-[Site](https://misutesu.com/kare-ayirici/) · [İndir](../../releases/latest) · [English](README.md)
+[Site](https://misutesu.com/stillsift/) · [İndir](../../releases/latest) · [English](README.md)
 
 Videoyu karelerine ayırıp bir klasöre yazan Windows uygulaması. Her kareyi almak zorunda değilsin: saniyede belli sayıda kare, toplamda belli sayıda kare ya da her sahneden bir kare seçebilirsin. Bulanık ve birbirinin aynısı kareleri atlayabilir, her aralıktan en net kareyi seçtirebilirsin.
 
@@ -8,7 +8,7 @@ Her şey bilgisayarında çalışır. Video hiçbir yere yüklenmez.
 
 ## İndir
 
-[Releases](../../releases/latest) sayfasından `KareAyirici.exe` dosyasını indirip çalıştır. Kurulum gerekmez.
+[Releases](../../releases/latest) sayfasından `Stillsift.exe` dosyasını indirip çalıştır. Kurulum gerekmez.
 
 Windows SmartScreen imzasız uygulamalarda uyarı gösterebilir. Ek bilgi, ardından Yine de çalıştır ile açılır.
 
@@ -26,12 +26,12 @@ Windows SmartScreen imzasız uygulamalarda uyarı gösterebilir. Ek bilgi, ardı
 - **Bulanık kareleri atla:** netlik puanı eşiğin altındaki kareleri yazmaz. Seçilen videonun ortanca netliği önizlemenin altında görünür, eşiği ona göre ayarlayabilirsin.
 - **Benzer kareleri atla:** bir önceki yazılan kareye çok benzeyen kareleri yazmaz. Durağan sahnelerde yüzlerce kopya karenin önüne geçer.
 - PNG, JPG ya da WebP. İstersen en uzun kenarı küçültür.
-- Dosya adı şablonu: `{video}`, `{kare}`, `{zaman}`, `{sira}`. Örnek: `{video}_{zaman}` ile `tatil_00-01-04-920.png`.
-- Her kare için dosya adı, kare numarası, zaman ve netlik puanını `_kareler.csv` dosyasına yazar.
-- Seçilen karelerden `_kontak.jpg` adında tek bir ızgara görseli oluşturur.
+- Dosya adı şablonu: `{video}`, `{frame}` kare numarası, `{time}` zaman, `{index}` yazılma sırası. Örnek: `{video}_{time}` ile `tatil_00-01-04-920.png`.
+- Her kare için dosya adı, kare numarası, zaman ve netlik puanını `_frames.csv` dosyasına yazar.
+- Seçilen karelerden `_contact_sheet.jpg` adında tek bir ızgara görseli oluşturur.
 - Arayüz varsayılan olarak İngilizce, sağ üstten Türkçeye geçilir. Açık ve koyu tema var, ayarlar bir sonraki açılışta hatırlanır.
 
-Kareler varsayılan olarak videonun yanındaki `videoadı_kareler` klasörüne yazılır. Kayıt bölümünden başka bir ana klasör seçebilirsin.
+Kareler varsayılan olarak videonun yanındaki `videoadı_frames` klasörüne yazılır. Kayıt bölümünden başka bir ana klasör seçebilirsin.
 
 ## Netlik ve benzerlik nasıl ölçülüyor
 
@@ -44,10 +44,10 @@ Benzerlik için her karenin 64 bitlik fark özeti çıkarılır. İki özet aras
 Python 3.9 ya da daha yenisi gerekir.
 
 ```
-git clone https://github.com/misutesu-desu/kare-ayirici
-cd kare-ayirici
+git clone https://github.com/misutesu-desu/stillsift
+cd stillsift
 pip install ".[dnd]"
-kare-ayirici
+stillsift
 ```
 
 Kurmadan denemek için `pip install opencv-python-headless numpy tkinterdnd2` ve ardından `python calistir.py`.
@@ -66,11 +66,11 @@ pip install ".[build]"
 python tools/derle.py
 ```
 
-Çıktı `dist/KareAyirici.exe`. `v1.2.0` gibi bir etiket gönderildiğinde GitHub Actions aynı derlemeyi yapar ve exe'yi sürüme ekler. Etiket, `src/kare_ayirici/__init__.py` içindeki sürüm numarasıyla aynı olmalı.
+Çıktı `dist/Stillsift.exe`. `v1.2.0` gibi bir etiket gönderildiğinde GitHub Actions aynı derlemeyi yapar ve exe'yi sürüme ekler. Etiket, `src/stillsift/__init__.py` içindeki sürüm numarasıyla aynı olmalı.
 
 ## Destek
 
-Kare Ayırıcı ücretsiz ve öyle kalacak. Saatlerce video taramaktan kurtardıysa [GitHub Sponsors](https://github.com/sponsors/misutesu-desu) üzerinden destek olmak, bakımının sürmesine en çok katkı veren şey. Hata bildirimleri ve öneriler için [Issues](../../issues) da açık.
+Stillsift ücretsiz ve öyle kalacak. Saatlerce video taramaktan kurtardıysa [GitHub Sponsors](https://github.com/sponsors/misutesu-desu) üzerinden destek olmak, bakımının sürmesine en çok katkı veren şey. Hata bildirimleri ve öneriler için [Issues](../../issues) da açık.
 
 ## Lisans
 
