@@ -789,9 +789,10 @@ def main(argv: Optional[List[str]] = None) -> None:
         app.dil_degistir()
         app.v["mod"].set("sahne")
         kok.update_idletasks()
+        sorunlar = [ad for ad, var in (("surukle_birak", app.dnd), ("ikon", hasattr(app, "_ikon"))) if not var]
         kok.destroy()
-        print("ok")
-        return
+        print("ok" if not sorunlar else "eksik: " + ", ".join(sorunlar))
+        sys.exit(1 if sorunlar else 0)
     app = Uygulama(kok)
     dosyalar = [Path(a) for a in argv if not a.startswith("--")]
     if dosyalar:
