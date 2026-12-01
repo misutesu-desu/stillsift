@@ -62,6 +62,7 @@ class Video:
         self.hata: Optional[str] = None
         self.onizleme = None
         self.netlik: Optional[float] = None
+        self.istenen: set = set()
 
 
 class Uygulama:
@@ -474,9 +475,11 @@ class Uygulama:
         if i is None:
             return
         vd = self.videolar[i]
-        if vd.onizleme is None and vd.hata is None:
+        if vd.onizleme is None and vd.hata is None and "onizleme" not in vd.istenen:
+            vd.istenen.add("onizleme")
             self._arka(lambda: onizleme(vd.yol), lambda r: self._onizleme_geldi(vd, r))
-        if vd.netlik is None and vd.hata is None:
+        if vd.netlik is None and vd.hata is None and "netlik" not in vd.istenen:
+            vd.istenen.add("netlik")
             self._arka(lambda: statistics.median(netlik(k) for k in ornekle(vd.yol, 12)),
                        lambda r: self._netlik_geldi(vd, r))
 
