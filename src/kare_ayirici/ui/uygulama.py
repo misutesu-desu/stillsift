@@ -17,7 +17,7 @@ from typing import Callable, Dict, List, Optional
 from .. import __version__
 from ..core import cikti
 from ..core.cikti import CiktiAyari
-from ..core.is_ import Ilerleme, IsAyari, Sonuc, calistir, cikti_klasoru, dolu_klasorler
+from ..core.is_ import Ilerleme, IsAyari, Sonuc, calistir, cikti_klasorleri, dolu_klasorler
 from ..core.olcum import netlik
 from ..core.secim import FiltreAyari, SecimAyari
 from ..core.video import VIDEO_UZANTILARI, VideoBilgisi, bilgi_al, onizleme, ornekle, video_mu
@@ -589,7 +589,8 @@ class Uygulama:
         if self.son_sonuclar:
             hedef = next((s.klasor for s in self.son_sonuclar if s.yazilan), None)
         if hedef is None and self.secili is not None:
-            hedef = cikti_klasoru(self.videolar[self.secili].yol, self.kok_klasor)
+            yollar = [vd.yol for vd in self.videolar]
+            hedef = cikti_klasorleri(yollar, self.kok_klasor)[self.secili]
         if hedef and hedef.exists() and hasattr(os, "startfile"):
             os.startfile(hedef)
 
