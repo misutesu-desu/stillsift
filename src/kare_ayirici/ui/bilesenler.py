@@ -425,8 +425,9 @@ class KaydirmaPaneli(tk.Frame):
         self._pencere = self.tuval.create_window(0, 0, window=self.ic, anchor="nw")
         self.ic.bind("<Configure>", lambda e: self._bolge())
         self.tuval.bind("<Configure>", self._boyut)
-        self.bind("<Enter>", lambda e: self.bind_all("<MouseWheel>", self._tekerlek))
-        self.bind("<Leave>", lambda e: self.unbind_all("<MouseWheel>"))
+        # Enter ve Leave alt bileşenlere geçerken de tetiklendiği için tekerlek
+        # bir kez genel bağlanır, imlecin panelin üstünde olup olmadığına bakılır.
+        self.bind_all("<MouseWheel>", self._tekerlek, add="+")
 
     def _bolge(self) -> None:
         self.tuval.configure(scrollregion=self.tuval.bbox("all"))
@@ -435,5 +436,11 @@ class KaydirmaPaneli(tk.Frame):
         self.tuval.itemconfigure(self._pencere, width=olay.width)
 
     def _tekerlek(self, olay) -> None:
+        try:
+            altta = self.winfo_containing(olay.x_root, olay.y_root)
+        except (KeyError, tk.TclError):
+            return
+        if altta is None or not str(altta).startswith(str(self)):
+            return
         if self.ic.winfo_height() > self.tuval.winfo_height():
             self.tuval.yview_scroll(int(-olay.delta / 120), "units")
