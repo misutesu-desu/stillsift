@@ -13,7 +13,7 @@ BOYUT = (320, 240)
 
 def video_yaz(yol: Path, kareler, fps=FPS):
     yol.parent.mkdir(parents=True, exist_ok=True)
-    # VideoWriter Türkçe karakterli yola yazamayabiliyor, önce düz bir ada yaz.
+    # VideoWriter may fail on paths with Turkish characters, write to a plain name first.
     gecici = yol.parent.parent / "_gecici.mp4"
     w = cv2.VideoWriter(str(gecici), cv2.VideoWriter_fourcc(*"mp4v"), fps, BOYUT)
     assert w.isOpened()
@@ -43,13 +43,13 @@ def klasor(tmp_path):
 
 @pytest.fixture
 def degisen_video(klasor):
-    """100 kare, 4 saniye. Her kare bir öncekinden farklı."""
+    """100 frames, 4 seconds. Every frame differs from the previous one."""
     return video_yaz(klasor / "değişen vídeo.mp4", [dama(16, i * 3) for i in range(100)])
 
 
 @pytest.fixture
 def bulanik_video(klasor):
-    """Çift kareler keskin, tek kareler çok bulanık. 40 kare."""
+    """Even frames are sharp, odd frames are very blurry. 40 frames."""
     kareler = []
     for i in range(40):
         k = dama(16, i * 3)
@@ -64,6 +64,6 @@ def duragan_video(klasor):
 
 @pytest.fixture
 def sahneli_video(klasor):
-    """Üç sahne: kırmızı, mavi, yeşil. Her biri 30 kare."""
+    """Three scenes: red, blue, green. 30 frames each."""
     kareler = [duz((0, 0, 220))] * 30 + [duz((220, 0, 0))] * 30 + [duz((0, 200, 0))] * 30
     return video_yaz(klasor / "sahneler.mp4", kareler)

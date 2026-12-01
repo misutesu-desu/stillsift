@@ -55,7 +55,7 @@ def test_baslangic_sondan_sonra(degisen_video):
 def test_durdurma(degisen_video, monkeypatch):
     import kare_ayirici.core.is_ as is_modulu
 
-    # İlerleme her karede bildirilsin ki durdurma anı belirli olsun.
+    # Report progress on every frame so the stop point is deterministic.
     monkeypatch.setattr(is_modulu.time, "monotonic", iter(range(0, 10**6)).__next__)
     dur = threading.Event()
 
@@ -101,7 +101,7 @@ def test_durdurunca_en_net_aday_yazilir(degisen_video, monkeypatch):
 
 
 def test_klasor_olusturulamazsa_digerleri_surer(degisen_video, sahneli_video):
-    cikti_klasoru(degisen_video, None).write_text("klasör değil dosya", encoding="utf-8")
+    cikti_klasoru(degisen_video, None).write_text("a file, not a folder", encoding="utf-8")
     sonuclar = calistir([degisen_video, sahneli_video], IsAyari(secim=SecimAyari("toplam", 2)))
     assert sonuclar[0].hata and sonuclar[1].yazilan == 2
 

@@ -1,4 +1,4 @@
-"""Arayüz metinleri. Türkçe ve İngilizce."""
+"""Interface texts. Turkish and English."""
 
 from __future__ import annotations
 

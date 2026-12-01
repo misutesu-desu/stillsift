@@ -1,4 +1,4 @@
-"""Kullanıcı ayarlarını oturumlar arasında saklar."""
+"""Stores user settings between sessions."""
 
 from __future__ import annotations
 

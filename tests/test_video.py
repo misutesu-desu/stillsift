@@ -18,7 +18,7 @@ def test_olmayan_dosya(tmp_path):
 
 def test_video_olmayan_dosya(tmp_path):
     d = tmp_path / "metin.mp4"
-    d.write_text("video değil", encoding="utf-8")
+    d.write_text("not a video", encoding="utf-8")
     with pytest.raises(VideoHatasi):
         bilgi_al(d)
 

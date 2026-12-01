@@ -1,15 +1,15 @@
-"""Hangi karelerin yazılacağına karar veren kurallar.
+"""Rules that decide which frames are written.
 
-Her seçim modu kareleri kovalara böler:
-  hepsi     her kare kendi kovası
-  her_n     kare sırası // n
-  saniyede  geçen süre * n
-  toplam    geçen süre * n / aralığın süresi, yani aralık n eşit parçaya bölünür
-  sahne     renk dağılımı belirgin değişince yeni kova
+Every selection mode splits frames into buckets:
+  hepsi     every frame in its own bucket
+  her_n     frame index // n
+  saniyede  elapsed time * n
+  toplam    elapsed time * n / range duration, so the range is split into n equal parts
+  sahne     new bucket when the color distribution changes clearly
 
-Normalde her kovanın ilk karesi alınır. en_net açıksa kovanın en net karesi
-alınır. Böylece "saniyede 2 kare" ya da "toplam 300 kare" isteği, tam o anki
-kare yerine o aralıktaki en keskin kareyle karşılanır.
+Normally the first frame of each bucket is taken. With en_net the sharpest frame
+of the bucket is taken. So a "2 frames per second" or "300 frames in total" request
+is met with the sharpest frame in that interval instead of the frame at that moment.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ class Secici:
         self._son_kova: Optional[int] = None
         self._aday: Optional[Kare] = None
         self._aday_kova: Optional[int] = None
-        # sahne modu
+        # scene mode
         self._sahne = 0
         self._onceki_dagilim = None
         self._son_kesim = 0.0
@@ -81,7 +81,7 @@ class Secici:
         gecen = max(0.0, zaman - self._ilk_zaman)
         if a.mod == "saniyede":
             return math.floor(gecen * a.deger + 1e-9)
-        # toplam
+        # total
         n = max(1, int(a.deger))
         return min(n - 1, math.floor(gecen * n / self.aralik_suresi + 1e-9))
 
@@ -104,7 +104,7 @@ class Secici:
         return self._sahne
 
     def besle(self, kare: Kare) -> List[Kare]:
-        """Kareyi değerlendirir, yazılmaya hazır kareleri döndürür."""
+        """Evaluates the frame, returns the frames ready to be written."""
         if kare.goruntu is None:
             return []
         self._baslat(kare.sira, kare.zaman)
@@ -133,7 +133,7 @@ class Secici:
 
 
 class Filtre:
-    """Seçilen kareleri bulanıklığa ve bir önceki yazılan kareye benzerliğe göre eler."""
+    """Filters out selected frames by blur and by similarity to the previously written frame."""
 
     def __init__(self, ayar: FiltreAyari):
         self.ayar = ayar

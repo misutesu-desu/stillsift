@@ -1,7 +1,7 @@
-"""Uygulama ikonunu çizer: delikli film şeridinde kalemle işaretlenmiş bir kare.
+"""Draws the app icon: a frame marked with a pen on a perforated film strip.
 
-Kullanım: python tools/ikon_uret.py
-Pillow gerekir. Çıktı src/kare_ayirici/assets/ altına yazılır.
+Usage: python tools/ikon_uret.py
+Requires Pillow. Output is written under src/kare_ayirici/assets/.
 """
 
 from pathlib import Path

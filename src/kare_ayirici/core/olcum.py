@@ -1,4 +1,4 @@
-"""Kare ölçümleri: netlik, benzerlik özeti ve renk dağılımı."""
+"""Frame measurements: sharpness, similarity hash and color distribution."""
 
 from __future__ import annotations
 
@@ -22,17 +22,17 @@ def _gri(goruntu: np.ndarray) -> np.ndarray:
 
 
 def netlik(goruntu: np.ndarray) -> float:
-    """Laplace varyansı. Bulanık karede düşük, keskin kenarlı karede yüksek.
+    """Laplacian variance. Low on a blurry frame, high on a frame with sharp edges.
 
-    Ölçüm 640 px genişliğe küçültülmüş karede yapılır, böylece puan
-    çözünürlükten büyük ölçüde bağımsız kalır ve 4K videoda da hızlıdır.
+    The measurement is taken on a frame scaled to 640 px wide, so the score
+    stays mostly independent of resolution and is fast on 4K video too.
     """
     gri = _gri(_kucult(goruntu, _OLCUM_GENISLIGI))
     return float(cv2.Laplacian(gri, cv2.CV_64F).var())
 
 
 def dhash(goruntu: np.ndarray) -> int:
-    """64 bitlik fark özeti. Benzer karelerin özetleri arasında az bit farklıdır."""
+    """64 bit difference hash. Similar frames differ in few bits."""
     gri = cv2.resize(_gri(goruntu), (9, 8), interpolation=cv2.INTER_AREA)
     bitler = (gri[:, 1:] > gri[:, :-1]).flatten()
     deger = 0
@@ -46,7 +46,7 @@ def hamming(a: int, b: int) -> int:
 
 
 def renk_dagilimi(goruntu: np.ndarray) -> np.ndarray:
-    """Sahne karşılaştırması için normalize edilmiş HSV histogramı."""
+    """Normalized HSV histogram for scene comparison."""
     hsv = cv2.cvtColor(_kucult(goruntu, 160), cv2.COLOR_BGR2HSV)
     hist = cv2.calcHist([hsv], [0, 1, 2], None, [8, 8, 8], [0, 180, 0, 256, 0, 256])
     cv2.normalize(hist, hist)
@@ -54,5 +54,5 @@ def renk_dagilimi(goruntu: np.ndarray) -> np.ndarray:
 
 
 def dagilim_farki(a: np.ndarray, b: np.ndarray) -> float:
-    """0 aynı, 1 tamamen farklı."""
+    """0 is the same, 1 is completely different."""
     return float(cv2.compareHist(a, b, cv2.HISTCMP_BHATTACHARYYA))

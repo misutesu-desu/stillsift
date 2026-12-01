@@ -1,4 +1,4 @@
-"""Kullanıcının yazdığı zamanı okuma ve süreyi gösterme."""
+"""Reading the time the user types and showing a duration."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ from typing import Optional
 
 
 def zaman_coz(metin: str) -> Optional[float]:
-    """'90', '1:30', '01:02:03', '1:30.5' ya da '90,5' biçimini saniyeye çevirir.
+    """Turns the form '90', '1:30', '01:02:03', '1:30.5' or '90,5' into seconds.
 
-    Boş metin None döner. Anlaşılmayan metinde ValueError.
+    Empty text returns None. Text that cannot be parsed raises ValueError.
     """
     metin = metin.strip().replace(",", ".")
     if not metin:

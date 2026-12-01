@@ -1,1 +1,1 @@
-"""Arayüzden bağımsız kare çıkarma mantığı."""
+"""Frame extraction logic independent of the interface."""

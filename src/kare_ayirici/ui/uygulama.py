@@ -1,4 +1,4 @@
-"""Ana pencere."""
+"""Main window."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ from .bilesenler import (Dil, FilmSeridi, KaydirmaPaneli, Onay, Onizleme, Segmen
 
 try:
     from tkinterdnd2 import DND_FILES, TkinterDnD
-except ImportError:  # sürükle bırak isteğe bağlı
+except ImportError:  # drag and drop is optional
     TkinterDnD = None
     DND_FILES = None
 
@@ -82,7 +82,7 @@ class Uygulama:
         self.is_dur: Optional[threading.Event] = None
         self.is_kuyrugu: "queue.Queue" = queue.Queue()
         self.arka_kuyruk: "queue.Queue" = queue.Queue()
-        # Yüzlerce video eklense de aynı anda en fazla iki video dosyası açılsın.
+        # Even with hundreds of videos, open at most two video files at a time.
         self.havuz = ThreadPoolExecutor(max_workers=2)
         self.son_sonuclar: List[Sonuc] = []
         self.durum_anahtari = ("liste_bekleniyor", {})
@@ -120,7 +120,7 @@ class Uygulama:
         kok.bind("<Escape>", lambda e: self.durdur())
         kok.protocol("WM_DELETE_WINDOW", self.kapat)
 
-    # ---------- yerleşim ----------
+    # ---------- layout ----------
     def _kur(self) -> None:
         T, D = self.tema, self.dil
         T.boya(self.kok, bg="bg")
@@ -163,7 +163,7 @@ class Uygulama:
         self.baslat_btn = dugme(satir, T, D, "baslat", self.baslat_durdur, birincil=True, zemin="bg")
         self.baslat_btn.pack(side="right")
         self.ac_btn = dugme(satir, T, D, "klasoru_ac", self.klasoru_ac, zemin="bg")
-        # İlk başarılı işten sonra bir kez görünen, kapatılması gerekmeyen not.
+        # Note shown once after the first successful run, does not need closing.
         self.sponsor_notu = tk.Label(alt, font=(tk_.YAZI, tk_.FS_KUCUK), anchor="w",
                                      cursor="hand2", takefocus=1)
         T.boya(self.sponsor_notu, bg="bg", fg="accent_text")
@@ -231,7 +231,7 @@ class Uygulama:
         dolgu.pack(fill="both", expand=True, padx=(0, px(12)), pady=(0, px(16)))
         s = dolgu
 
-        # Aralık
+        # Range
         self._bolum(s, "aralik", ilk=True)
         r = self._satir(s)
         etiket(r, T, D, "baslangic", zayif=True).pack(side="left")
@@ -242,7 +242,7 @@ class Uygulama:
         self.bitis_giris.pack(side="left", padx=(px(8), 0))
         etiket(s, T, D, "aralik_ipucu", zayif=True, boyut=tk_.FS_KUCUK).pack(fill="x", pady=(px(4), 0))
 
-        # Seçim
+        # Selection
         self._bolum(s, "secim")
         self.mod_seg = Segmentler(self._satir(s), T, D, [
             ("hepsi", "mod_hepsi"), ("her_n", "mod_her_n"), ("saniyede", "mod_saniyede"),
@@ -261,7 +261,7 @@ class Uygulama:
         self.en_net_onay.pack(side="left")
         v["mod"].trace_add("write", lambda *a: self._durumlari_guncelle())
 
-        # Eleme
+        # Filtering
         self._bolum(s, "eleme")
         r = self._satir(s)
         self.bulanik_onay = Onay(r, T, D, "bulanik_atla", v["bulanik"], self._durumlari_guncelle)
@@ -275,7 +275,7 @@ class Uygulama:
         self.benzer_kutu.pack(side="left", padx=(px(8), 0))
         etiket(s, T, D, "benzer_ipucu", zayif=True, boyut=tk_.FS_KUCUK).pack(fill="x", pady=(px(4), 0))
 
-        # Kayıt
+        # Output
         self._bolum(s, "kayit")
         r = self._satir(s)
         etiket(r, T, D, "klasor", zayif=True, width=10).pack(side="left")
@@ -320,7 +320,7 @@ class Uygulama:
         self.kontak_onay.pack(side="left")
 
 
-    # ---------- sürükle bırak ----------
+    # ---------- drag and drop ----------
     def _dnd_kur(self) -> None:
         self.dnd = TkinterDnD is not None and hasattr(self.kok, "drop_target_register")
         if not self.dnd:
@@ -332,7 +332,7 @@ class Uygulama:
         if self.is_dur is None:
             self.dosyalari_ekle([Path(p) for p in self.kok.tk.splitlist(olay.data)])
 
-    # ---------- durum ve metin ----------
+    # ---------- status and text ----------
     def _tema_metni(self) -> None:
         self.tema_btn.configure(text=self.dil("tema_acik" if self.tema.ad == "koyu" else "tema_koyu"))
 
@@ -416,7 +416,7 @@ class Uygulama:
         self.sablon_bilgi.configure(
             text=self.dil("sablon_ipucu") + "\n" + self.dil("sablon_ornek", ad=ad), fg=t["text_weak"])
 
-    # ---------- liste ----------
+    # ---------- list ----------
     def _listeyi_yenile(self) -> None:
         ogeler = []
         toplam = 0.0
@@ -539,7 +539,7 @@ class Uygulama:
             self._bilgiyi_goster()
 
     def _onizleme_geldi(self, vd: Video, r) -> None:
-        # Önizleme alınamaması videonun işlenemeyeceği anlamına gelmez.
+        # A failed preview does not mean the video cannot be processed.
         if isinstance(r, Exception):
             vd.onizleme_hata = str(r)
         else:
@@ -553,19 +553,19 @@ class Uygulama:
         if self.secili is not None and self.secili < len(self.videolar) and self.videolar[self.secili] is vd:
             self._bilgiyi_goster()
 
-    # ---------- arka plan ----------
+    # ---------- background ----------
     def _arka(self, is_: Callable, sonra: Callable) -> None:
         def calis():
             try:
                 sonuc = is_()
-            except Exception as h:  # arayüze taşınır
+            except Exception as h:  # carried to the interface
                 sonuc = h
             self.arka_kuyruk.put((sonra, sonuc))
 
         self.havuz.submit(calis)
 
     def _arka_plan_oku(self) -> None:
-        # Önce yeniden zamanla: bir geri çağrı hata verse de sonraki sonuçlar işlensin.
+        # Reschedule first: later results are handled even if a callback raises.
         self._zamanla("arka", self._arka_plan_oku)
         for _ in range(20):
             try:
@@ -574,9 +574,9 @@ class Uygulama:
                 break
             try:
                 sonra(sonuc)
-            except Exception as h:  # arayüz açık kalsın, hata durum satırına düşsün
+            except Exception as h:  # keep the interface open, let the error land in the status line
                 self._durumu_ayarla("hata_baslik", hata=True)
-                print(f"arka plan sonucu işlenemedi: {h!r}", file=sys.stderr)
+                print(f"could not handle the background result: {h!r}", file=sys.stderr)
 
     def _zamanla(self, ad: str, fn: Callable[[], None], ms: int = 50) -> None:
         self._zamanlayici[ad] = self.kok.after(ms, fn)
@@ -591,7 +591,7 @@ class Uygulama:
                 pass
         self._zamanlayici.clear()
 
-    # ---------- klasör ----------
+    # ---------- folder ----------
     def klasor_sec(self) -> None:
         yol = filedialog.askdirectory(title=self.dil("klasor_sec_baslik"),
                                       initialdir=str(self.kok_klasor) if self.kok_klasor else None)
@@ -613,7 +613,7 @@ class Uygulama:
         if hedef and hedef.exists() and hasattr(os, "startfile"):
             os.startfile(hedef)
 
-    # ---------- iş ----------
+    # ---------- job ----------
     def _tam_sayi(self, ad: str, anahtar: str, en_az: int) -> Optional[int]:
         try:
             n = int(self.v[ad].get().strip())
@@ -693,7 +693,7 @@ class Uygulama:
         ayar = self._is_ayari()
         if ayar is None:
             return
-        # Açılamayan videolar da gönderilir, sonuçta hata olarak raporlanır.
+        # Videos that cannot be opened are submitted too and reported as errors.
         yollar = [vd.yol for vd in self.videolar]
         if ayar.secim.mod == "toplam" and ayar.bitis is None:
             for vd in self.videolar:
@@ -720,7 +720,7 @@ class Uygulama:
             try:
                 sonuclar = calistir(yollar, ayar, lambda i: kuyruk.put(("ilerleme", i)), dur)
                 kuyruk.put(("bitti", sonuclar))
-            except Exception as h:  # beklenmeyen hata arayüze taşınır
+            except Exception as h:  # unexpected error carried to the interface
                 kuyruk.put(("hata", h))
 
         threading.Thread(target=calis, daemon=True).start()
@@ -787,7 +787,7 @@ class Uygulama:
             liste = "\n".join(f"{s.video.name}: {s.hata}" for s in hatali[:10])
             messagebox.showerror(self.dil("hata_baslik"), self.dil("hata_listesi", liste=liste))
 
-    # ---------- tema, dil, kapanış ----------
+    # ---------- theme, language, closing ----------
     def sponsor_ac(self) -> None:
         webbrowser.open(SPONSOR_ADRESI)
 
@@ -840,7 +840,7 @@ def main(argv: Optional[List[str]] = None) -> None:
             pass
     kok = kok_olustur()
     if "--kontrol" in argv:
-        # Pencere açmadan arayüzü kurup kapatır. Derlenen exe'nin sınaması için.
+        # Builds and closes the interface without a window. For testing the built exe.
         kok.withdraw()
         app = Uygulama(kok)
         app.tema_degistir()

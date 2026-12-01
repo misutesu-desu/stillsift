@@ -1,4 +1,4 @@
-"""Arayüzü pencere göstermeden kurar ve bir işi baştan sona çalıştırır."""
+"""Builds the interface without showing a window and runs a job from start to end."""
 
 import gc
 import time
@@ -15,18 +15,18 @@ def app(tmp_path, monkeypatch):
     try:
         kok = tk.Tk()
     except tk.TclError as h:
-        pytest.skip(f"Tk kullanılamıyor: {h}")
+        pytest.skip(f"Tk is not available: {h}")
     kok.withdraw()
     a = uygulama.Uygulama(kok)
     yield a
-    # Önizleme ve netlik işleri bitmeden yeni Tk kurulmasın.
+    # Do not build a new Tk before preview and sharpness jobs finish.
     a.havuz.shutdown(wait=True)
     try:
         kok.destroy()
     except tk.TclError:
-        pass  # test pencereyi zaten kapattı
-    # Tk değişkenleri çöp toplanırken yorumlayıcıya dokunur. Bu ana iş
-    # parçacığında olsun, arka plandaki bir iş parçacığında değil.
+        pass  # the test already closed the window
+    # Tk variables touch the interpreter during garbage collection. Do it on the main
+    # thread, not on a background thread.
     del a
     gc.collect()
 
@@ -38,7 +38,7 @@ def bekle(app, kosul, sure=20):
         if kosul():
             return
         time.sleep(0.02)
-    raise AssertionError("zaman aşımı")
+    raise AssertionError("timed out")
 
 
 def test_video_ekle_ve_cikar(app, degisen_video, sahneli_video, monkeypatch):

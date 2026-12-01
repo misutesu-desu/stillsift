@@ -1,4 +1,4 @@
-"""Kareleri diske yazma: dosya adı, biçim, boyut, CSV kaydı ve kontak sayfası."""
+"""Writing frames to disk: file name, format, size, CSV log and contact sheet."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class CiktiAyari:
 
 
 def zaman_metni(saniye: float) -> str:
-    """Dosya adına uygun zaman: 00-01-04-920, yani saat-dakika-saniye-milisaniye."""
+    """Time fit for a file name: 00-01-04-920, that is hour-minute-second-millisecond."""
     ms_toplam = max(0, int(round(saniye * 1000)))
     s, kalan = divmod(ms_toplam, 3_600_000)
     d, kalan = divmod(kalan, 60_000)
@@ -48,7 +48,7 @@ SABLON_HATALARI = {
 
 
 def sablon_hatasi(sablon: str) -> Optional[Tuple[str, dict]]:
-    """Sorun varsa (hata anahtarı, değerler), yoksa None. Arayüz anahtarı çevirir."""
+    """(error key, values) on a problem, None otherwise. The interface translates the key."""
     if not sablon.strip():
         return "sablon_bos", {}
     alanlar = re.findall(r"{([^{}]*)}", sablon)
@@ -63,7 +63,7 @@ def sablon_hatasi(sablon: str) -> Optional[Tuple[str, dict]]:
 
 
 def sablonu_dogrula(sablon: str) -> Optional[str]:
-    """Sorun varsa İngilizce açıklamasını, yoksa None döndürür."""
+    """Returns the English description on a problem, None otherwise."""
     hata = sablon_hatasi(sablon)
     if hata is None:
         return None
@@ -111,7 +111,7 @@ def kodla(goruntu: np.ndarray, bicim: str, kalite: int = 95) -> bytes:
 
 
 def yaz(dosya: Path, goruntu: np.ndarray, bicim: str, kalite: int = 95) -> None:
-    # cv2.imwrite Türkçe karakterli yolda sessizce başarısız oluyor.
+    # cv2.imwrite fails silently on paths with Turkish characters.
     Path(dosya).write_bytes(kodla(goruntu, bicim, kalite))
 
 
@@ -139,7 +139,7 @@ class CsvKaydi:
 
 def kontak_sayfasi(dosyalar: Sequence[Path], hedef: Path, en_fazla: int = 48,
                    sutun: int = 6, hucre_genisligi: int = 320) -> Optional[Path]:
-    """Yazılan karelerden eşit aralıkla seçip tek bir ızgara görseli yapar."""
+    """Picks evenly spaced written frames and makes a single grid image."""
     if not dosyalar:
         return None
     adet = min(en_fazla, len(dosyalar))

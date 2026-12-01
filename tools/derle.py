@@ -1,8 +1,8 @@
-"""Windows için tek dosya KareAyirici.exe derler.
+"""Builds a single file KareAyirici.exe for Windows.
 
-Kullanım: python tools/derle.py
-Gerekenler: pip install .[build]
-Çıktı: dist/KareAyirici.exe
+Usage: python tools/derle.py
+Requirements: pip install .[build]
+Output: dist/KareAyirici.exe
 """
 
 import os

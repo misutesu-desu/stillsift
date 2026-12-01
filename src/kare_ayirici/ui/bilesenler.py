@@ -1,4 +1,4 @@
-"""Tema ve dil değişimine uyan küçük tkinter bileşenleri."""
+"""Small tkinter widgets that follow theme and language changes."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ _OLCEK = 1.0
 
 
 def olcek_ayarla(kok: tk.Misc) -> None:
-    """Yüksek DPI ekranda piksel ölçüleri yazıyla birlikte büyüsün."""
+    """Scale pixel sizes together with text on a high DPI screen."""
     global _OLCEK
     _OLCEK = max(1.0, kok.winfo_fpixels("1i") / 96.0)
 
@@ -137,7 +137,7 @@ def giris(ana, tema: Tema, degisken: tk.StringVar, genislik: int = 12,
 
 
 class Onay(tk.Frame):
-    """Kimliğe uyan onay kutusu: kare kutu, işaretliyken kalem kırmızısı."""
+    """Checkbox that fits the identity: square box, pen red when checked."""
 
     def __init__(self, ana, tema: Tema, dil: Dil, anahtar: str, degisken: tk.BooleanVar,
                  komut: Optional[Callable[[], None]] = None):
@@ -187,7 +187,7 @@ class Onay(tk.Frame):
 
 
 class Segmentler(tk.Frame):
-    """Seçenek grubu. Seçili olanın altında kalem çizgisi."""
+    """Option group. A pen line under the selected one."""
 
     def __init__(self, ana, tema: Tema, dil: Dil, secenekler: Sequence[Tuple[str, str]],
                  degisken: tk.StringVar):
@@ -228,7 +228,7 @@ class Segmentler(tk.Frame):
 
 
 class VideoListesi(tk.Canvas):
-    """Kaydırılabilir video listesi. Satırlar çizilir, seçili satırın solunda kalem şeridi."""
+    """Scrollable video list. Rows are drawn, a pen stripe left of the selected row."""
 
     def __init__(self, ana, tema: Tema, secince: Callable[[Optional[int]], None],
                  silince: Callable[[int], None]):
@@ -332,7 +332,7 @@ class VideoListesi(tk.Canvas):
 
 
 class FilmSeridi(tk.Canvas):
-    """İlerleme göstergesi: delikli film şeridi, kareler iş ilerledikçe pozlanır."""
+    """Progress indicator: perforated film strip, frames exposed as the job advances."""
 
     def __init__(self, ana, tema: Tema):
         super().__init__(ana, height=px(56), highlightthickness=0, bd=0)
@@ -414,7 +414,7 @@ class Onizleme(tk.Canvas):
 
 
 class KaydirmaPaneli(tk.Frame):
-    """İçeriği pencereye sığmadığında tekerlekle kayan panel."""
+    """Panel that scrolls with the wheel when its content does not fit the window."""
 
     def __init__(self, ana, tema: Tema):
         super().__init__(ana)
@@ -425,8 +425,8 @@ class KaydirmaPaneli(tk.Frame):
         self._pencere = self.tuval.create_window(0, 0, window=self.ic, anchor="nw")
         self.ic.bind("<Configure>", lambda e: self._bolge())
         self.tuval.bind("<Configure>", self._boyut)
-        # Enter ve Leave alt bileşenlere geçerken de tetiklendiği için tekerlek
-        # bir kez genel bağlanır, imlecin panelin üstünde olup olmadığına bakılır.
+        # Enter and Leave also fire when moving into child widgets, so the wheel
+        # is bound once globally and the cursor position over the panel is checked.
         self.bind_all("<MouseWheel>", self._tekerlek, add="+")
 
     def _bolge(self) -> None:

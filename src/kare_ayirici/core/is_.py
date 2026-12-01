@@ -1,4 +1,4 @@
-"""Bir ya da birden çok videoyu baştan sona işleyen iş yürütücü."""
+"""Job runner that processes one or more videos from start to end."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ class Ilerleme:
 
     @property
     def oran(self) -> float:
-        """Bütün işin tamamlanan kısmı, 0 ile 1 arası."""
+        """Completed part of the whole job, between 0 and 1."""
         ic = min(self.okunan / self.toplam, 1.0) if self.toplam > 0 else 0.0
         return (self.video_no - 1 + ic) / self.video_sayisi
 
@@ -61,10 +61,10 @@ def cikti_klasoru(video: Path, kok: Optional[Path], ek: str = "") -> Path:
 
 
 def cikti_klasorleri(videolar: Sequence[Path], kok: Optional[Path]) -> List[Path]:
-    """Her video için ayrı çıktı klasörü.
+    """Separate output folder for each video.
 
-    a.mp4 ile a.mkv ya da farklı klasörlerdeki aynı adlı videolar aynı klasöre
-    düşerse sonrakilerin klasör adına uzantı ve gerekirse sıra eklenir.
+    a.mp4 and a.mkv, or same-named videos in different folders, landing in the same folder
+    get an extension and, if needed, a counter appended to their folder name.
     """
     klasorler: List[Path] = []
     gorulen = set()
@@ -82,7 +82,7 @@ def cikti_klasorleri(videolar: Sequence[Path], kok: Optional[Path]) -> List[Path
 
 
 def dolu_klasorler(videolar: Sequence[Path], kok: Optional[Path]) -> List[Path]:
-    """İçinde dosya olan çıktı klasörleri. Üzerine yazmadan önce sormak için."""
+    """Output folders that contain files. For asking before overwriting."""
     return [k for k in cikti_klasorleri(videolar, kok) if k.is_dir() and any(k.iterdir())]
 
 
@@ -154,7 +154,7 @@ def tek_video(video: Path, ayar: IsAyari, geri: Optional[IlerlemeGeri] = None,
             isle(secici.besle(kare))
             bildir()
         sonuc.durduruldu = dur is not None and dur.is_set()
-        # Durdurulsa da en net kare modunda bekleyen son aday yazılır.
+        # Even when stopped, the pending candidate is written in sharpest frame mode.
         isle(secici.bitir())
     except OSError as h:
         sonuc.hata = f"Could not write a frame: {h}"
@@ -185,6 +185,6 @@ def calistir(videolar: Sequence[Path], ayar: IsAyari, geri: Optional[IlerlemeGer
             break
         try:
             sonuclar.append(tek_video(v, ayar, geri, dur, i, len(videolar), k))
-        except Exception as h:  # bir videodaki beklenmeyen hata diğerlerini durdurmasın
+        except Exception as h:  # an unexpected error in one video must not stop the others
             sonuclar.append(Sonuc(Path(v), k, hata=f"{type(h).__name__}: {h}"))
     return sonuclar

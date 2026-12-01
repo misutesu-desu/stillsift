@@ -1,4 +1,4 @@
-"""Kaynaktan kurulum yapmadan çalıştırmak ve PyInstaller için giriş noktası."""
+"""Run from source without installing, and entry point for PyInstaller."""
 
 import sys
 from pathlib import Path

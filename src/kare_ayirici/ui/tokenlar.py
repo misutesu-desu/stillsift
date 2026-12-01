@@ -1,4 +1,4 @@
-"""Renk, yazı ve ölçü tokenları. Tasarım kimliğinden üretilir, elle düzenleme."""
+"""Color, font and size tokens. Generated from the design identity, do not edit by hand."""
 
 TEMALAR = {
     "acik": {
@@ -57,7 +57,7 @@ YAZI = "Bahnschrift"
 BASLIK_YAZISI = "Bahnschrift"
 MONO = "Consolas"
 
-# Tk yazı boyutu punto ister, kimlikteki piksel değerleri 96 dpi'a göre çevrildi.
+# Tk wants font size in points, the pixel values in the identity were converted at 96 dpi.
 FS_KUCUK = 9
 FS_GOVDE = 11
 FS_ALT_BASLIK = 12
