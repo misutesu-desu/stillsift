@@ -41,7 +41,7 @@ SPONSOR_ADRESI = "https://github.com/sponsors/misutesu-desu"
 
 def _kaynak(ad: str) -> Path:
     kok = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
-    aday = kok / "kare_ayirici" / "assets" / ad
+    aday = kok / "stillsift" / "assets" / ad
     return aday if aday.exists() else Path(__file__).resolve().parents[1] / "assets" / ad
 
 
@@ -835,7 +835,7 @@ def main(argv: Optional[List[str]] = None) -> None:
         except (AttributeError, OSError):
             pass
         try:
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("KareAyirici")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Stillsift")
         except (AttributeError, OSError):
             pass
     kok = kok_olustur()

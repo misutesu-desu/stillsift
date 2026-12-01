@@ -1,6 +1,6 @@
 import pytest
 
-from kare_ayirici.core.video import VideoHatasi, bilgi_al, kareleri_gez, onizleme, ornekle
+from stillsift.core.video import VideoHatasi, bilgi_al, kareleri_gez, onizleme, ornekle
 
 
 def test_bilgi(degisen_video):

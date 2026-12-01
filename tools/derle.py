@@ -1,8 +1,8 @@
-"""Builds a single file KareAyirici.exe for Windows.
+"""Builds a single file Stillsift.exe for Windows.
 
 Usage: python tools/derle.py
 Requirements: pip install .[build]
-Output: dist/KareAyirici.exe
+Output: dist/Stillsift.exe
 """
 
 import os
@@ -11,16 +11,16 @@ import sys
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parents[1]
-ASSETS = KOK / "src" / "kare_ayirici" / "assets"
+ASSETS = KOK / "src" / "stillsift" / "assets"
 
 
 def main() -> int:
     komut = [
         sys.executable, "-m", "PyInstaller",
         "--noconfirm", "--clean", "--onefile", "--windowed",
-        "--name", "KareAyirici",
+        "--name", "Stillsift",
         "--icon", str(ASSETS / "ikon.ico"),
-        "--add-data", f"{ASSETS}{os.pathsep}kare_ayirici/assets",
+        "--add-data", f"{ASSETS}{os.pathsep}stillsift/assets",
         "--collect-all", "tkinterdnd2",
         "--paths", str(KOK / "src"),
         str(KOK / "calistir.py"),

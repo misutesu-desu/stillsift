@@ -1,7 +1,7 @@
 """Draws the app icon: a frame marked with a pen on a perforated film strip.
 
 Usage: python tools/ikon_uret.py
-Requires Pillow. Output is written under src/kare_ayirici/assets/.
+Requires Pillow. Output is written under src/stillsift/assets/.
 """
 
 from pathlib import Path
@@ -13,7 +13,7 @@ DELIK = (238, 231, 219)
 KARE = (227, 184, 102)
 KALEM = (168, 36, 28)
 
-HEDEF = Path(__file__).resolve().parents[1] / "src" / "kare_ayirici" / "assets"
+HEDEF = Path(__file__).resolve().parents[1] / "src" / "stillsift" / "assets"
 
 
 def ciz(boyut: int = 1024) -> Image.Image:

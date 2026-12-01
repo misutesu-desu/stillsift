@@ -3,7 +3,7 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "kare-ayirici"
+name = "stillsift"
 description = "Videoyu karelerine ayıran, net ve farklı kareleri seçebilen Windows uygulaması"
 readme = "README.md"
 license = { text = "MIT" }
@@ -20,16 +20,16 @@ test = ["pytest>=7"]
 build = ["pyinstaller>=6", "pillow>=10", "tkinterdnd2>=0.4"]
 
 [project.gui-scripts]
-kare-ayirici = "kare_ayirici.ui.uygulama:main"
+stillsift = "stillsift.ui.uygulama:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "kare_ayirici.__version__" }
+version = { attr = "stillsift.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-kare_ayirici = ["assets/*"]
+stillsift = ["assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

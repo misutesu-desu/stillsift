@@ -1,6 +1,6 @@
 import pytest
 
-from kare_ayirici.core.zaman import sure_metni, zaman_coz
+from stillsift.core.zaman import sure_metni, zaman_coz
 
 
 @pytest.mark.parametrize("metin,beklenen", [

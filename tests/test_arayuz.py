@@ -6,7 +6,7 @@ import tkinter as tk
 
 import pytest
 
-from kare_ayirici.ui import ayarlar, uygulama
+from stillsift.ui import ayarlar, uygulama
 
 
 @pytest.fixture

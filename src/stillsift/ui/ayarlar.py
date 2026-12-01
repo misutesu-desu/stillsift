@@ -31,15 +31,24 @@ VARSAYILAN = {
 }
 
 
+def _kok() -> Path:
+    return Path(os.environ.get("APPDATA") or str(Path.home() / ".config"))
+
+
 def dosya() -> Path:
-    kok = os.environ.get("APPDATA") or str(Path.home() / ".config")
-    return Path(kok) / "KareAyirici" / "ayarlar.json"
+    return _kok() / "Stillsift" / "ayarlar.json"
+
+
+def _eski_dosya() -> Path:
+    # Settings saved before the project was renamed from Kare Ayirici.
+    return _kok() / "KareAyirici" / "ayarlar.json"
 
 
 def yukle() -> dict:
     ayar = dict(VARSAYILAN)
+    kaynak = dosya() if dosya().exists() else _eski_dosya()
     try:
-        okunan = json.loads(dosya().read_text(encoding="utf-8"))
+        okunan = json.loads(kaynak.read_text(encoding="utf-8"))
         if isinstance(okunan, dict):
             ayar.update({k: v for k, v in okunan.items() if k in VARSAYILAN})
     except (OSError, ValueError):

@@ -19,16 +19,16 @@ jobs:
       - name: Check tag matches package version
         shell: pwsh
         run: |
-          $surum = python -c "import kare_ayirici; print(kare_ayirici.__version__)"
+          $surum = python -c "import stillsift; print(stillsift.__version__)"
           if ("v$surum" -ne "${{ github.ref_name }}") { Write-Error "Tag ${{ github.ref_name }}, package v$surum"; exit 1 }
       - run: pytest -q
       - run: python tools/derle.py
       - name: Smoke test the exe
         shell: pwsh
         run: |
-          $p = Start-Process dist\KareAyirici.exe -ArgumentList "--kontrol" -Wait -PassThru
+          $p = Start-Process dist\Stillsift.exe -ArgumentList "--kontrol" -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit 1 }
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/KareAyirici.exe
+          files: dist/Stillsift.exe
           generate_release_notes: true

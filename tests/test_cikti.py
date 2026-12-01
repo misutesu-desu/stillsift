@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from kare_ayirici.core import cikti
+from stillsift.core import cikti
 
 
 def test_zaman_metni():

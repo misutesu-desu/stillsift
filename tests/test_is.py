@@ -3,10 +3,10 @@ import threading
 
 import pytest
 
-from kare_ayirici.core import cikti
-from kare_ayirici.core.cikti import CiktiAyari
-from kare_ayirici.core.is_ import IsAyari, calistir, cikti_klasoru, dolu_klasorler, tek_video
-from kare_ayirici.core.secim import SecimAyari
+from stillsift.core import cikti
+from stillsift.core.cikti import CiktiAyari
+from stillsift.core.is_ import IsAyari, calistir, cikti_klasoru, dolu_klasorler, tek_video
+from stillsift.core.secim import SecimAyari
 
 
 def test_tek_video_varsayilan(degisen_video):
@@ -53,7 +53,7 @@ def test_baslangic_sondan_sonra(degisen_video):
 
 
 def test_durdurma(degisen_video, monkeypatch):
-    import kare_ayirici.core.is_ as is_modulu
+    import stillsift.core.is_ as is_modulu
 
     # Report progress on every frame so the stop point is deterministic.
     monkeypatch.setattr(is_modulu.time, "monotonic", iter(range(0, 10**6)).__next__)
@@ -87,7 +87,7 @@ def test_dolu_klasorler(degisen_video):
 
 
 def test_durdurunca_en_net_aday_yazilir(degisen_video, monkeypatch):
-    import kare_ayirici.core.is_ as is_modulu
+    import stillsift.core.is_ as is_modulu
 
     monkeypatch.setattr(is_modulu.time, "monotonic", iter(range(0, 10**6)).__next__)
     dur = threading.Event()
@@ -107,7 +107,7 @@ def test_klasor_olusturulamazsa_digerleri_surer(degisen_video, sahneli_video):
 
 
 def test_ayni_adli_videolar_ayri_klasore(degisen_video, tmp_path):
-    from kare_ayirici.core.is_ import cikti_klasorleri
+    from stillsift.core.is_ import cikti_klasorleri
 
     ikinci = degisen_video.with_suffix(".mkv")
     ikinci.write_bytes(degisen_video.read_bytes())

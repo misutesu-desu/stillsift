@@ -2,9 +2,9 @@ import cv2
 import pytest
 
 from conftest import dama
-from kare_ayirici.core.olcum import dhash, hamming, netlik
-from kare_ayirici.core.secim import Filtre, FiltreAyari, SecimAyari, Secici
-from kare_ayirici.core.video import kareleri_gez
+from stillsift.core.olcum import dhash, hamming, netlik
+from stillsift.core.secim import Filtre, FiltreAyari, SecimAyari, Secici
+from stillsift.core.video import kareleri_gez
 
 
 def sec(video, ayar, sure=4.0, filtre=None):
