@@ -135,10 +135,9 @@ def tek_video(video: Path, ayar: IsAyari, geri: Optional[IlerlemeGeri] = None,
             okunan += 1
             isle(secici.besle(kare))
             bildir()
-        if dur is not None and dur.is_set():
-            sonuc.durduruldu = True
-        else:
-            isle(secici.bitir())
+        sonuc.durduruldu = dur is not None and dur.is_set()
+        # Durdurulsa da en net kare modunda bekleyen son aday yazılır.
+        isle(secici.bitir())
     except OSError as h:
         sonuc.hata = f"Kare yazılamadı: {h}"
     except VideoHatasi as h:

@@ -84,3 +84,17 @@ def test_dolu_klasorler(degisen_video):
     assert dolu_klasorler([degisen_video], None) == []
     tek_video(degisen_video, IsAyari(secim=SecimAyari("toplam", 2)))
     assert dolu_klasorler([degisen_video], None) == [cikti_klasoru(degisen_video, None)]
+
+
+def test_durdurunca_en_net_aday_yazilir(degisen_video, monkeypatch):
+    import kare_ayirici.core.is_ as is_modulu
+
+    monkeypatch.setattr(is_modulu.time, "monotonic", iter(range(0, 10**6)).__next__)
+    dur = threading.Event()
+
+    def geri(ilerleme):
+        if ilerleme.okunan >= 10:
+            dur.set()
+
+    s = tek_video(degisen_video, IsAyari(secim=SecimAyari("toplam", 2, en_net=True)), geri, dur)
+    assert s.durduruldu and s.yazilan == 1
