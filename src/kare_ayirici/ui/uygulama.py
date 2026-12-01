@@ -8,6 +8,7 @@ import queue
 import statistics
 import sys
 import threading
+import webbrowser
 import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -33,6 +34,9 @@ try:
 except ImportError:  # sürükle bırak isteğe bağlı
     TkinterDnD = None
     DND_FILES = None
+
+
+SPONSOR_ADRESI = "https://github.com/sponsors/misutesu-desu"
 
 
 def _kaynak(ad: str) -> Path:
@@ -140,6 +144,13 @@ class Uygulama:
                activeforeground="text", highlightbackground="bg", highlightcolor="focus")
         D.bagla(self.dil_btn, "dil_dugme")
         self.dil_btn.pack(side="right")
+        self.sponsor_btn = tk.Button(ust, command=self.sponsor_ac, relief="flat", bd=0,
+                                     font=(tk_.YAZI, tk_.FS_KUCUK), padx=px(8), pady=px(2),
+                                     cursor="hand2", highlightthickness=1)
+        T.boya(self.sponsor_btn, bg="bg", fg="text_weak", activebackground="hover",
+               activeforeground="text", highlightbackground="bg", highlightcolor="focus")
+        D.bagla(self.sponsor_btn, "sponsor")
+        self.sponsor_btn.pack(side="right")
 
         alt = cerceve(self.kok, T, "bg")
         alt.pack(fill="x", side="bottom")
@@ -152,6 +163,14 @@ class Uygulama:
         self.baslat_btn = dugme(satir, T, D, "baslat", self.baslat_durdur, birincil=True, zemin="bg")
         self.baslat_btn.pack(side="right")
         self.ac_btn = dugme(satir, T, D, "klasoru_ac", self.klasoru_ac, zemin="bg")
+        # İlk başarılı işten sonra bir kez görünen, kapatılması gerekmeyen not.
+        self.sponsor_notu = tk.Label(alt, font=(tk_.YAZI, tk_.FS_KUCUK), anchor="w",
+                                     cursor="hand2", takefocus=1)
+        T.boya(self.sponsor_notu, bg="bg", fg="accent_text")
+        D.bagla(self.sponsor_notu, "sponsor_notu")
+        self.sponsor_notu.bind("<Button-1>", lambda e: self.sponsor_ac())
+        self.sponsor_notu.bind("<Return>", lambda e: self.sponsor_ac())
+        self.sponsor_gosterildi = False
 
         govde = cerceve(self.kok, T)
         govde.pack(fill="both", expand=True)
@@ -760,12 +779,18 @@ class Uygulama:
                 self._durumu_ayarla("bitti", yazilan=yazilan)
         if yazilan:
             self.ac_btn.pack(side="right", padx=(0, px(8)))
+            if not hatali and not durduruldu and not self.sponsor_gosterildi:
+                self.sponsor_gosterildi = True
+                self.sponsor_notu.pack(fill="x", padx=px(24), pady=(0, px(10)))
         self._durumlari_guncelle()
         if hatali:
             liste = "\n".join(f"{s.video.name}: {s.hata}" for s in hatali[:10])
             messagebox.showerror(self.dil("hata_baslik"), self.dil("hata_listesi", liste=liste))
 
     # ---------- tema, dil, kapanış ----------
+    def sponsor_ac(self) -> None:
+        webbrowser.open(SPONSOR_ADRESI)
+
     def tema_degistir(self) -> None:
         self.tema.ayarla("acik" if self.tema.ad == "koyu" else "koyu")
         self._durumu_yaz()

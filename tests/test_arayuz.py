@@ -118,3 +118,17 @@ def test_acilamayan_videolar_hata_olarak_raporlanir(app, tmp_path, monkeypatch):
     bekle(app, lambda: app.is_dur is None)
     assert app.durum_anahtari[0] == "hatali_videolar"
     assert len(hatalar) == 1
+
+
+def test_sponsor_notu_basarili_isten_sonra_bir_kez(app, degisen_video, monkeypatch):
+    acilan = []
+    monkeypatch.setattr(uygulama.webbrowser, "open", acilan.append)
+    app.dosyalari_ekle([degisen_video])
+    assert not app.sponsor_notu.winfo_ismapped() and not app.sponsor_gosterildi
+    app.v["mod"].set("toplam")
+    app.v["toplam"].set("2")
+    app.baslat_durdur()
+    bekle(app, lambda: app.is_dur is None)
+    assert app.sponsor_gosterildi
+    app.sponsor_ac()
+    assert acilan == [uygulama.SPONSOR_ADRESI]
