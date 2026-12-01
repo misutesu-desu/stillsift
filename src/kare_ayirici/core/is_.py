@@ -1,0 +1,169 @@
+"""Bir ya da birden çok videoyu baştan sona işleyen iş yürütücü."""
+
+from __future__ import annotations
+
+import threading
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, List, Optional, Sequence
+
+from . import cikti
+from .cikti import CiktiAyari
+from .secim import Filtre, FiltreAyari, SecimAyari, Secici
+from .video import VideoHatasi, bilgi_al, kareleri_gez
+
+
+@dataclass
+class IsAyari:
+    secim: SecimAyari = field(default_factory=SecimAyari)
+    filtre: FiltreAyari = field(default_factory=FiltreAyari)
+    cikti: CiktiAyari = field(default_factory=CiktiAyari)
+    baslangic: float = 0.0
+    bitis: Optional[float] = None
+    kok_klasor: Optional[Path] = None
+
+
+@dataclass
+class Ilerleme:
+    video_no: int
+    video_sayisi: int
+    video: Path
+    okunan: int
+    toplam: int
+    yazilan: int
+
+    @property
+    def oran(self) -> float:
+        """Bütün işin tamamlanan kısmı, 0 ile 1 arası."""
+        ic = min(self.okunan / self.toplam, 1.0) if self.toplam > 0 else 0.0
+        return (self.video_no - 1 + ic) / self.video_sayisi
+
+
+@dataclass
+class Sonuc:
+    video: Path
+    klasor: Path
+    yazilan: int = 0
+    atlanan_bulanik: int = 0
+    atlanan_benzer: int = 0
+    kontak: Optional[Path] = None
+    hata: Optional[str] = None
+    durduruldu: bool = False
+
+
+IlerlemeGeri = Callable[[Ilerleme], None]
+
+
+def cikti_klasoru(video: Path, kok: Optional[Path]) -> Path:
+    ad = f"{video.stem}_kareler"
+    return (Path(kok) / ad) if kok else video.with_name(ad)
+
+
+def dolu_klasorler(videolar: Sequence[Path], kok: Optional[Path]) -> List[Path]:
+    """İçinde dosya olan çıktı klasörleri. Üzerine yazmadan önce sormak için."""
+    dolu = []
+    for v in videolar:
+        k = cikti_klasoru(Path(v), kok)
+        if k.is_dir() and any(k.iterdir()):
+            dolu.append(k)
+    return dolu
+
+
+def tek_video(video: Path, ayar: IsAyari, geri: Optional[IlerlemeGeri] = None,
+              dur: Optional[threading.Event] = None, video_no: int = 1,
+              video_sayisi: int = 1) -> Sonuc:
+    video = Path(video)
+    klasor = cikti_klasoru(video, ayar.kok_klasor)
+    sonuc = Sonuc(video, klasor)
+    try:
+        bilgi = bilgi_al(video)
+    except VideoHatasi as h:
+        sonuc.hata = str(h)
+        return sonuc
+
+    bitis = ayar.bitis if ayar.bitis is not None else (bilgi.sure or None)
+    if bilgi.sure and bitis is not None:
+        bitis = min(bitis, bilgi.sure)
+    if bitis is not None and ayar.baslangic >= bitis:
+        sonuc.hata = "Başlangıç zamanı bitişten ya da videonun sonundan sonra."
+        return sonuc
+    aralik = (bitis - ayar.baslangic) if bitis is not None else 0.0
+
+    try:
+        secici = Secici(ayar.secim, aralik)
+    except ValueError as h:
+        sonuc.hata = str(h)
+        return sonuc
+    filtre = Filtre(ayar.filtre)
+    c = ayar.cikti
+    hata = cikti.sablonu_dogrula(c.ad_sablonu)
+    if hata:
+        sonuc.hata = hata
+        return sonuc
+
+    klasor.mkdir(parents=True, exist_ok=True)
+    toplam = int(round(aralik * bilgi.fps)) if bilgi.fps else bilgi.kare_sayisi
+    basamak = max(6, len(str(bilgi.kare_sayisi)))
+    yazilanlar: List[Path] = []
+    kayit = cikti.CsvKaydi(klasor / cikti.CSV_ADI) if c.csv else None
+    okunan = 0
+    son_bildirim = 0.0
+
+    def bildir(zorla: bool = False) -> None:
+        nonlocal son_bildirim
+        simdi = time.monotonic()
+        if geri and (zorla or simdi - son_bildirim >= 0.1):
+            son_bildirim = simdi
+            geri(Ilerleme(video_no, video_sayisi, video, okunan, toplam, len(yazilanlar)))
+
+    def isle(kareler) -> None:
+        for k in kareler:
+            if not filtre.gecer_mi(k):
+                continue
+            ad = cikti.dosya_adi(c.ad_sablonu, video.stem, k.sira + 1, k.zaman,
+                                 len(yazilanlar) + 1, c.bicim, basamak)
+            yol = klasor / ad
+            cikti.yaz(yol, cikti.boyutlandir(k.goruntu, c.en_uzun_kenar), c.bicim, c.kalite)
+            yazilanlar.append(yol)
+            if kayit:
+                kayit.ekle(ad, k.sira + 1, k.zaman, k.netlik)
+
+    try:
+        for kare in kareleri_gez(video, ayar.baslangic, bitis, secici.cozulsun_mu,
+                                 dur.is_set if dur else None):
+            okunan += 1
+            isle(secici.besle(kare))
+            bildir()
+        if dur is not None and dur.is_set():
+            sonuc.durduruldu = True
+        else:
+            isle(secici.bitir())
+    except OSError as h:
+        sonuc.hata = f"Kare yazılamadı: {h}"
+    except VideoHatasi as h:
+        sonuc.hata = str(h)
+    finally:
+        if kayit:
+            kayit.kapat()
+
+    if not sonuc.durduruldu and not sonuc.hata:
+        okunan = max(okunan, toplam)
+    bildir(zorla=True)
+
+    sonuc.yazilan = len(yazilanlar)
+    sonuc.atlanan_bulanik = filtre.atlanan_bulanik
+    sonuc.atlanan_benzer = filtre.atlanan_benzer
+    if c.kontak and yazilanlar and not sonuc.hata:
+        sonuc.kontak = cikti.kontak_sayfasi(yazilanlar, klasor / cikti.KONTAK_ADI)
+    return sonuc
+
+
+def calistir(videolar: Sequence[Path], ayar: IsAyari, geri: Optional[IlerlemeGeri] = None,
+             dur: Optional[threading.Event] = None) -> List[Sonuc]:
+    sonuclar = []
+    for i, v in enumerate(videolar, 1):
+        if dur is not None and dur.is_set():
+            break
+        sonuclar.append(tek_video(v, ayar, geri, dur, i, len(videolar)))
+    return sonuclar
