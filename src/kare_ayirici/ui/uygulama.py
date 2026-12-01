@@ -9,6 +9,7 @@ import statistics
 import sys
 import threading
 import tkinter as tk
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tkinter import filedialog, messagebox
 from typing import Callable, Dict, List, Optional
@@ -77,6 +78,8 @@ class Uygulama:
         self.is_dur: Optional[threading.Event] = None
         self.is_kuyrugu: "queue.Queue" = queue.Queue()
         self.arka_kuyruk: "queue.Queue" = queue.Queue()
+        # Yüzlerce video eklense de aynı anda en fazla iki video dosyası açılsın.
+        self.havuz = ThreadPoolExecutor(max_workers=2)
         self.son_sonuclar: List[Sonuc] = []
         self.durum_anahtari = ("liste_bekleniyor", {})
         self.durum_hata = False
@@ -536,16 +539,21 @@ class Uygulama:
                 sonuc = h
             self.arka_kuyruk.put((sonra, sonuc))
 
-        threading.Thread(target=calis, daemon=True).start()
+        self.havuz.submit(calis)
 
     def _arka_plan_oku(self) -> None:
-        try:
-            while True:
-                sonra, sonuc = self.arka_kuyruk.get_nowait()
-                sonra(sonuc)
-        except queue.Empty:
-            pass
+        # Önce yeniden zamanla: bir geri çağrı hata verse de sonraki sonuçlar işlensin.
         self._zamanla("arka", self._arka_plan_oku)
+        for _ in range(20):
+            try:
+                sonra, sonuc = self.arka_kuyruk.get_nowait()
+            except queue.Empty:
+                break
+            try:
+                sonra(sonuc)
+            except Exception as h:  # arayüz açık kalsın, hata durum satırına düşsün
+                self._durumu_ayarla("hata_baslik", hata=True)
+                print(f"arka plan sonucu işlenemedi: {h!r}", file=sys.stderr)
 
     def _zamanla(self, ad: str, fn: Callable[[], None], ms: int = 50) -> None:
         self._zamanlayici[ad] = self.kok.after(ms, fn)
@@ -709,6 +717,7 @@ class Uygulama:
             pass
 
         if son is None or son[0] == "ilerleme":
+            self._zamanla("is", self._is_oku)
             if son is not None:
                 i: Ilerleme = son[1]
                 self.serit.oran = i.oran
@@ -716,7 +725,6 @@ class Uygulama:
                     self._durumu_ayarla("ilerleme", video_no=i.video_no, video_sayisi=i.video_sayisi,
                                         okunan=i.okunan, toplam=max(i.toplam, i.okunan),
                                         yazilan=i.yazilan)
-            self._zamanla("is", self._is_oku)
             return
 
         durduruldu = self.is_dur.is_set()
@@ -775,6 +783,7 @@ class Uygulama:
                 return
             self.is_dur.set()
         ayar_dosyasi.kaydet(self.ayarlari_topla())
+        self.havuz.shutdown(wait=False)
         self.kok.destroy()
 
 
