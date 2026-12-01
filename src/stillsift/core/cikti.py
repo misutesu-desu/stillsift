@@ -12,10 +12,12 @@ import cv2
 import numpy as np
 
 BICIMLER = ("png", "jpg", "webp")
-VARSAYILAN_SABLON = "kare_{kare}"
-SABLON_ALANLARI = ("video", "kare", "zaman", "sira")
-KONTAK_ADI = "_kontak.jpg"
-CSV_ADI = "_kareler.csv"
+VARSAYILAN_SABLON = "frame_{frame}"
+SABLON_ALANLARI = ("video", "frame", "time", "index")
+# Field names used before the rename, still accepted in saved templates.
+ESKI_ALANLAR = {"kare": "frame", "zaman": "time", "sira": "index"}
+KONTAK_ADI = "_contact_sheet.jpg"
+CSV_ADI = "_frames.csv"
 
 _YASAK = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
@@ -42,7 +44,7 @@ def zaman_metni(saniye: float) -> str:
 SABLON_HATALARI = {
     "sablon_bos": "The file name template is empty.",
     "sablon_bilinmeyen": "Unknown field: {alan}",
-    "sablon_numarasiz": "Add {kare}, {zaman} or {sira}, otherwise every frame gets the same name.",
+    "sablon_numarasiz": "Add {frame}, {time} or {index}, otherwise every frame gets the same name.",
     "sablon_karakter": r'File names cannot contain < > : " / \ | ? *',
 }
 
@@ -51,11 +53,11 @@ def sablon_hatasi(sablon: str) -> Optional[Tuple[str, dict]]:
     """(error key, values) on a problem, None otherwise. The interface translates the key."""
     if not sablon.strip():
         return "sablon_bos", {}
-    alanlar = re.findall(r"{([^{}]*)}", sablon)
+    alanlar = [ESKI_ALANLAR.get(a, a) for a in re.findall(r"{([^{}]*)}", sablon)]
     bilinmeyen = [a for a in alanlar if a not in SABLON_ALANLARI]
     if bilinmeyen:
         return "sablon_bilinmeyen", {"alan": "{" + bilinmeyen[0] + "}"}
-    if "kare" not in alanlar and "zaman" not in alanlar and "sira" not in alanlar:
+    if "frame" not in alanlar and "time" not in alanlar and "index" not in alanlar:
         return "sablon_numarasiz", {}
     if _YASAK.search(re.sub(r"{[^{}]*}", "", sablon)):
         return "sablon_karakter", {}
@@ -76,11 +78,11 @@ def dosya_adi(sablon: str, video: str, kare_no: int, zaman: float, sira_no: int,
               bicim: str, basamak: int = 6) -> str:
     degerler = {
         "video": _YASAK.sub("_", video),
-        "kare": f"{kare_no:0{basamak}d}",
-        "zaman": zaman_metni(zaman),
-        "sira": f"{sira_no:0{basamak}d}",
+        "frame": f"{kare_no:0{basamak}d}",
+        "time": zaman_metni(zaman),
+        "index": f"{sira_no:0{basamak}d}",
     }
-    ad = re.sub(r"{([^{}]*)}", lambda m: degerler.get(m.group(1), m.group(0)), sablon)
+    ad = re.sub(r"{([^{}]*)}", lambda m: degerler.get(ESKI_ALANLAR.get(m.group(1), m.group(1)), m.group(0)), sablon)
     return f"{ad}.{bicim}"
 
 
@@ -123,7 +125,7 @@ def oku(dosya: Path) -> Optional[np.ndarray]:
 
 
 class CsvKaydi:
-    ALANLAR = ("dosya", "kare", "zaman_sn", "netlik")
+    ALANLAR = ("file", "frame", "time_s", "sharpness")
 
     def __init__(self, dosya: Path):
         self._f = open(dosya, "w", newline="", encoding="utf-8-sig")

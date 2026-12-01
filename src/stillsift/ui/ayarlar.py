@@ -24,7 +24,7 @@ VARSAYILAN = {
     "kalite": "95",
     "kucult": False,
     "kucult_px": "1920",
-    "ad_sablonu": "kare_{kare}",
+    "ad_sablonu": "frame_{frame}",
     "csv": False,
     "kontak": False,
     "son_klasor": "",

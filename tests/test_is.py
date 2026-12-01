@@ -12,14 +12,14 @@ from stillsift.core.secim import SecimAyari
 def test_tek_video_varsayilan(degisen_video):
     s = tek_video(degisen_video, IsAyari())
     assert s.hata is None and s.yazilan == 100
-    assert s.klasor == degisen_video.with_name("değişen vídeo_kareler")
-    assert (s.klasor / "kare_000001.png").is_file()
-    assert (s.klasor / "kare_000100.png").is_file()
+    assert s.klasor == degisen_video.with_name("değişen vídeo_frames")
+    assert (s.klasor / "frame_000001.png").is_file()
+    assert (s.klasor / "frame_000100.png").is_file()
 
 
 def test_aralik_ve_ad(degisen_video, tmp_path):
     ayar = IsAyari(baslangic=1.0, bitis=2.0, kok_klasor=tmp_path / "çıktı",
-                   cikti=CiktiAyari(ad_sablonu="{video}_{kare}"))
+                   cikti=CiktiAyari(ad_sablonu="{video}_{frame}"))
     s = tek_video(degisen_video, ayar)
     assert s.yazilan == 25
     adlar = sorted(p.name for p in s.klasor.iterdir())
@@ -32,13 +32,13 @@ def test_boyut_bicim_csv_kontak(degisen_video):
                    cikti=CiktiAyari(bicim="webp", en_uzun_kenar=160, csv=True, kontak=True))
     s = tek_video(degisen_video, ayar)
     assert s.yazilan == 10
-    ilk = cikti.oku(s.klasor / "kare_000001.webp")
+    ilk = cikti.oku(s.klasor / "frame_000001.webp")
     assert ilk.shape[:2] == (120, 160)
     with open(s.klasor / cikti.CSV_ADI, encoding="utf-8-sig") as f:
         satirlar = list(csv.DictReader(f))
     assert len(satirlar) == 10
-    assert satirlar[1]["dosya"] == "kare_000011.webp"
-    assert float(satirlar[1]["zaman_sn"]) == pytest.approx(0.4)
+    assert satirlar[1]["file"] == "frame_000011.webp"
+    assert float(satirlar[1]["time_s"]) == pytest.approx(0.4)
     assert s.kontak is not None and s.kontak.is_file()
 
 
@@ -112,7 +112,7 @@ def test_ayni_adli_videolar_ayri_klasore(degisen_video, tmp_path):
     ikinci = degisen_video.with_suffix(".mkv")
     ikinci.write_bytes(degisen_video.read_bytes())
     k1, k2 = cikti_klasorleri([degisen_video, ikinci], None)
-    assert k1 != k2 and k2.name == "değişen vídeo_mkv_kareler"
+    assert k1 != k2 and k2.name == "değişen vídeo_mkv_frames"
     sonuclar = calistir([degisen_video, ikinci], IsAyari(secim=SecimAyari("toplam", 3)))
     assert [s.yazilan for s in sonuclar] == [3, 3]
     assert len(list(k1.iterdir())) == 3 and len(list(k2.iterdir())) == 3

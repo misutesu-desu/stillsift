@@ -170,7 +170,7 @@ def kareleri_gez(
             ms = cap.get(cv2.CAP_PROP_POS_MSEC)
             zaman = ms / 1000.0 if ms > 0 or sira == 0 else sira * adim
             # Time must not go back or stall on streams with broken time data,
-            # otherwise the {zaman} template overwrites files.
+            # otherwise the {time} template overwrites files.
             if onceki is not None and zaman <= onceki:
                 zaman = onceki + adim
             onceki = zaman

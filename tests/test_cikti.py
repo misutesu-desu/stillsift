@@ -10,18 +10,24 @@ def test_zaman_metni():
 
 
 def test_dosya_adi():
-    ad = cikti.dosya_adi("{video}_{kare}_{zaman}", 'a:b"c', 26, 1.04, 1, "png")
+    ad = cikti.dosya_adi("{video}_{frame}_{time}", 'a:b"c', 26, 1.04, 1, "png")
     assert ad == "a_b_c_000026_00-00-01-040.png"
 
 
+def test_old_turkish_fields_still_work():
+    assert cikti.sablonu_dogrula("kare_{kare}_{zaman}_{sira}") is None
+    ad = cikti.dosya_adi("{video}_{kare}_{zaman}", "v", 26, 1.04, 1, "png")
+    assert ad == "v_000026_00-00-01-040.png"
+
+
 @pytest.mark.parametrize("sablon,gecerli", [
-    ("kare_{kare}", True),
-    ("{video}_{zaman}", True),
-    ("{sira}", True),
+    ("frame_{frame}", True),
+    ("{video}_{time}", True),
+    ("{index}", True),
     ("sabit", False),
     ("{video}", False),
-    ("{bilinmeyen}_{kare}", False),
-    ("a/b_{kare}", False),
+    ("{unknown}_{frame}", False),
+    ("a/b_{frame}", False),
     ("  ", False),
 ])
 def test_sablon_dogrulama(sablon, gecerli):

@@ -60,7 +60,7 @@ def test_video_ekle_ve_cikar(app, degisen_video, sahneli_video, monkeypatch):
     assert not hatalar
     assert [s.yazilan for s in app.son_sonuclar] == [4, 4]
     assert app.durum_anahtari[0] == "bitti"
-    assert (app.son_sonuclar[0].klasor / "_kareler.csv").is_file()
+    assert (app.son_sonuclar[0].klasor / "_frames.csv").is_file()
     assert app.serit.oran == 1
 
 
@@ -82,7 +82,7 @@ def test_gecersiz_girdiler_hata_verir(app, degisen_video, monkeypatch):
 
 
 def test_dolu_klasorde_sorar(app, degisen_video, monkeypatch):
-    klasor = degisen_video.with_name(degisen_video.stem + "_kareler")
+    klasor = degisen_video.with_name(degisen_video.stem + "_frames")
     klasor.mkdir()
     (klasor / "eski.png").write_bytes(b"x")
     app.dosyalari_ekle([degisen_video])

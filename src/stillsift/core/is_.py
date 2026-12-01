@@ -56,7 +56,7 @@ IlerlemeGeri = Callable[[Ilerleme], None]
 
 
 def cikti_klasoru(video: Path, kok: Optional[Path], ek: str = "") -> Path:
-    ad = f"{video.stem}{ek}_kareler"
+    ad = f"{video.stem}{ek}_frames"
     return (Path(kok) / ad) if kok else video.with_name(ad)
 
 
