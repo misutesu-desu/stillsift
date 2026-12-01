@@ -62,6 +62,7 @@ class Video:
         self.bilgi: Optional[VideoBilgisi] = None
         self.hata: Optional[str] = None
         self.onizleme = None
+        self.onizleme_hata: Optional[str] = None
         self.netlik: Optional[float] = None
         self.istenen: set = set()
 
@@ -499,6 +500,8 @@ class Uygulama:
             self.onizleme.goster(None, vd.hata)
         elif vd.onizleme is not None:
             self.onizleme.goster(vd.onizleme)
+        elif vd.onizleme_hata:
+            self.onizleme.goster(None, vd.onizleme_hata)
         else:
             self.onizleme.goster(None, self.dil("onizleme_yukleniyor"))
         b = vd.bilgi
@@ -517,8 +520,9 @@ class Uygulama:
             self._bilgiyi_goster()
 
     def _onizleme_geldi(self, vd: Video, r) -> None:
+        # Önizleme alınamaması videonun işlenemeyeceği anlamına gelmez.
         if isinstance(r, Exception):
-            vd.hata = vd.hata or str(r)
+            vd.onizleme_hata = str(r)
         else:
             vd.onizleme = r
         if self.secili is not None and self.secili < len(self.videolar) and self.videolar[self.secili] is vd:
