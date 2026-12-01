@@ -105,7 +105,9 @@ class Uygulama:
         self._dnd_kur()
         self._durumlari_guncelle()
         self._listeyi_yenile()
-        self.kok.after(50, self._arka_plan_oku)
+        self._zamanlayici: Dict[str, str] = {}
+        self._zamanla("arka", self._arka_plan_oku)
+        kok.bind("<Destroy>", self._yok_edildi, add="+")
 
         kok.bind("<Control-o>", lambda e: self.video_ekle())
         kok.bind("<Escape>", lambda e: self.durdur())
@@ -543,7 +545,20 @@ class Uygulama:
                 sonra(sonuc)
         except queue.Empty:
             pass
-        self.kok.after(50, self._arka_plan_oku)
+        self._zamanla("arka", self._arka_plan_oku)
+
+    def _zamanla(self, ad: str, fn: Callable[[], None], ms: int = 50) -> None:
+        self._zamanlayici[ad] = self.kok.after(ms, fn)
+
+    def _yok_edildi(self, olay) -> None:
+        if olay.widget is not self.kok:
+            return
+        for kimlik in self._zamanlayici.values():
+            try:
+                self.kok.after_cancel(kimlik)
+            except tk.TclError:
+                pass
+        self._zamanlayici.clear()
 
     # ---------- klasör ----------
     def klasor_sec(self) -> None:
@@ -676,7 +691,7 @@ class Uygulama:
                 kuyruk.put(("hata", h))
 
         threading.Thread(target=calis, daemon=True).start()
-        self.kok.after(50, self._is_oku)
+        self._zamanla("is", self._is_oku)
 
     def durdur(self) -> None:
         if self.is_dur is not None and not self.is_dur.is_set():
@@ -701,7 +716,7 @@ class Uygulama:
                     self._durumu_ayarla("ilerleme", video_no=i.video_no, video_sayisi=i.video_sayisi,
                                         okunan=i.okunan, toplam=max(i.toplam, i.okunan),
                                         yazilan=i.yazilan)
-            self.kok.after(50, self._is_oku)
+            self._zamanla("is", self._is_oku)
             return
 
         durduruldu = self.is_dur.is_set()
