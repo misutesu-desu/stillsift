@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import math
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -69,20 +70,28 @@ def ac(yol: Path) -> cv2.VideoCapture:
     yol = Path(yol)
     if not yol.is_file():
         raise VideoHatasi(f"Dosya bulunamadı: {yol}")
+    # Önce FFmpeg arka ucu: kare sırası ve zamanı aramadan sonra da güvenilir.
+    # Açamazsa OpenCV'nin seçtiği arka uç denenir.
     for aday in (str(yol), _kisa_yol(yol)):
-        cap = cv2.VideoCapture(aday)
-        if cap.isOpened():
-            # Telefon videolarındaki dönüş bilgisini uygula.
-            cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1)
-            return cap
-        cap.release()
+        for arka_uc in (cv2.CAP_FFMPEG, cv2.CAP_ANY):
+            cap = cv2.VideoCapture(aday, arka_uc)
+            if cap.isOpened():
+                # Telefon videolarındaki dönüş bilgisini uygula.
+                cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1)
+                return cap
+            cap.release()
     raise VideoHatasi(f"Video açılamadı: {yol.name}")
+
+
+def _fps(cap: cv2.VideoCapture) -> float:
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    return fps if fps and math.isfinite(fps) and fps > 0 else 0.0
 
 
 def bilgi_al(yol: Path) -> VideoBilgisi:
     cap = ac(yol)
     try:
-        fps = cap.get(cv2.CAP_PROP_FPS) or 0.0
+        fps = _fps(cap)
         kare_sayisi = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
         ok, kare = cap.read()
         if not ok:
@@ -98,7 +107,7 @@ def onizleme(yol: Path, an: Optional[float] = None) -> np.ndarray:
     """Önizleme karesi. an verilmezse videonun yüzde 10'undan, en fazla 5. saniyeden."""
     cap = ac(yol)
     try:
-        fps = cap.get(cv2.CAP_PROP_FPS) or 0.0
+        fps = _fps(cap)
         kare_sayisi = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
         if an is None:
             sure = kare_sayisi / fps if fps > 0 else 0.0
@@ -148,18 +157,23 @@ def kareleri_gez(
     """
     cap = ac(yol)
     try:
-        fps = cap.get(cv2.CAP_PROP_FPS) or 0.0
+        fps = _fps(cap)
+        # Kare hızı okunamıyorsa zaman tahmini için yaygın bir değer.
+        adim = 1.0 / (fps or 25.0)
         if baslangic > 0:
             cap.set(cv2.CAP_PROP_POS_MSEC, baslangic * 1000)
         sira = int(cap.get(cv2.CAP_PROP_POS_FRAMES) or 0)
+        onceki: Optional[float] = None
         while dur is None or not dur():
             if not cap.grab():
                 break
             ms = cap.get(cv2.CAP_PROP_POS_MSEC)
-            if ms > 0 or sira == 0 or fps <= 0:
-                zaman = ms / 1000.0
-            else:
-                zaman = sira / fps
+            zaman = ms / 1000.0 if ms > 0 or sira == 0 else sira * adim
+            # Zaman bilgisi bozuk akışlarda geri gitmesin ya da yerinde saymasın,
+            # yoksa {zaman} şablonu dosyaları birbirinin üzerine yazar.
+            if onceki is not None and zaman <= onceki:
+                zaman = onceki + adim
+            onceki = zaman
             if bitis is not None and zaman >= bitis:
                 break
             if zaman + 1e-6 < baslangic:
