@@ -1,4 +1,4 @@
-name: Sürüm
+name: Release
 
 on:
   push:
@@ -16,14 +16,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install ".[build,test]"
-      - name: Etiket ile sürüm numarası aynı mı
+      - name: Check tag matches package version
         shell: pwsh
         run: |
           $surum = python -c "import kare_ayirici; print(kare_ayirici.__version__)"
-          if ("v$surum" -ne "${{ github.ref_name }}") { Write-Error "Etiket ${{ github.ref_name }}, paket v$surum"; exit 1 }
+          if ("v$surum" -ne "${{ github.ref_name }}") { Write-Error "Tag ${{ github.ref_name }}, package v$surum"; exit 1 }
       - run: pytest -q
       - run: python tools/derle.py
-      - name: Exe'yi sına
+      - name: Smoke test the exe
         shell: pwsh
         run: |
           $p = Start-Process dist\KareAyirici.exe -ArgumentList "--kontrol" -Wait -PassThru
