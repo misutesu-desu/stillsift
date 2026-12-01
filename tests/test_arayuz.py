@@ -1,7 +1,6 @@
 """Arayüzü pencere göstermeden kurar ve bir işi baştan sona çalıştırır."""
 
 import gc
-import threading
 import time
 import tkinter as tk
 
@@ -20,10 +19,8 @@ def app(tmp_path, monkeypatch):
     kok.withdraw()
     a = uygulama.Uygulama(kok)
     yield a
-    # Önizleme ve netlik iş parçacıkları bitmeden yeni Tk kurulmasın.
-    son = time.monotonic() + 10
-    while threading.active_count() > 1 and time.monotonic() < son:
-        time.sleep(0.02)
+    # Önizleme ve netlik işleri bitmeden yeni Tk kurulmasın.
+    a.havuz.shutdown(wait=True)
     try:
         kok.destroy()
     except tk.TclError:
