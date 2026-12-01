@@ -1,0 +1,151 @@
+"""Kareleri diske yazma: dosya adı, biçim, boyut, CSV kaydı ve kontak sayfası."""
+
+from __future__ import annotations
+
+import csv
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import List, Optional, Sequence
+
+import cv2
+import numpy as np
+
+BICIMLER = ("png", "jpg", "webp")
+VARSAYILAN_SABLON = "kare_{kare}"
+SABLON_ALANLARI = ("video", "kare", "zaman", "sira")
+KONTAK_ADI = "_kontak.jpg"
+CSV_ADI = "_kareler.csv"
+
+_YASAK = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
+@dataclass
+class CiktiAyari:
+    bicim: str = "png"
+    kalite: int = 95
+    en_uzun_kenar: Optional[int] = None
+    ad_sablonu: str = VARSAYILAN_SABLON
+    csv: bool = False
+    kontak: bool = False
+
+
+def zaman_metni(saniye: float) -> str:
+    """Dosya adına uygun zaman: 00-01-04-920, yani saat-dakika-saniye-milisaniye."""
+    ms_toplam = max(0, int(round(saniye * 1000)))
+    s, kalan = divmod(ms_toplam, 3_600_000)
+    d, kalan = divmod(kalan, 60_000)
+    sn, ms = divmod(kalan, 1000)
+    return f"{s:02d}-{d:02d}-{sn:02d}-{ms:03d}"
+
+
+def sablonu_dogrula(sablon: str) -> Optional[str]:
+    """Sorun varsa açıklamasını, yoksa None döndürür."""
+    if not sablon.strip():
+        return "Ad şablonu boş olamaz."
+    alanlar = re.findall(r"{([^{}]*)}", sablon)
+    bilinmeyen = [a for a in alanlar if a not in SABLON_ALANLARI]
+    if bilinmeyen:
+        return "Bilinmeyen alan: {" + bilinmeyen[0] + "}"
+    if "kare" not in alanlar and "zaman" not in alanlar and "sira" not in alanlar:
+        return "Şablonda {kare}, {zaman} ya da {sira} olmalı, yoksa dosyalar birbirinin üzerine yazılır."
+    if _YASAK.search(re.sub(r"{[^{}]*}", "", sablon)):
+        return 'Dosya adında şu karakterler olamaz: < > : " / \\ | ? *'
+    return None
+
+
+def dosya_adi(sablon: str, video: str, kare_no: int, zaman: float, sira_no: int,
+              bicim: str, basamak: int = 6) -> str:
+    degerler = {
+        "video": _YASAK.sub("_", video),
+        "kare": f"{kare_no:0{basamak}d}",
+        "zaman": zaman_metni(zaman),
+        "sira": f"{sira_no:0{basamak}d}",
+    }
+    ad = re.sub(r"{([^{}]*)}", lambda m: degerler.get(m.group(1), m.group(0)), sablon)
+    return f"{ad}.{bicim}"
+
+
+def boyutlandir(goruntu: np.ndarray, en_uzun_kenar: Optional[int]) -> np.ndarray:
+    if not en_uzun_kenar:
+        return goruntu
+    y, g = goruntu.shape[:2]
+    uzun = max(y, g)
+    if uzun <= en_uzun_kenar:
+        return goruntu
+    oran = en_uzun_kenar / uzun
+    return cv2.resize(goruntu, (max(1, round(g * oran)), max(1, round(y * oran))),
+                      interpolation=cv2.INTER_AREA)
+
+
+def kodla(goruntu: np.ndarray, bicim: str, kalite: int = 95) -> bytes:
+    if bicim == "jpg":
+        ok, veri = cv2.imencode(".jpg", goruntu, [cv2.IMWRITE_JPEG_QUALITY, kalite])
+    elif bicim == "webp":
+        ok, veri = cv2.imencode(".webp", goruntu, [cv2.IMWRITE_WEBP_QUALITY, kalite])
+    elif bicim == "png":
+        ok, veri = cv2.imencode(".png", goruntu, [cv2.IMWRITE_PNG_COMPRESSION, 3])
+    else:
+        raise ValueError(f"Bilinmeyen biçim: {bicim}")
+    if not ok:
+        raise RuntimeError("Kare kodlanamadı.")
+    return veri.tobytes()
+
+
+def yaz(dosya: Path, goruntu: np.ndarray, bicim: str, kalite: int = 95) -> None:
+    # cv2.imwrite Türkçe karakterli yolda sessizce başarısız oluyor.
+    Path(dosya).write_bytes(kodla(goruntu, bicim, kalite))
+
+
+def oku(dosya: Path) -> Optional[np.ndarray]:
+    veri = np.fromfile(str(dosya), dtype=np.uint8)
+    if veri.size == 0:
+        return None
+    return cv2.imdecode(veri, cv2.IMREAD_COLOR)
+
+
+class CsvKaydi:
+    ALANLAR = ("dosya", "kare", "zaman_sn", "netlik")
+
+    def __init__(self, dosya: Path):
+        self._f = open(dosya, "w", newline="", encoding="utf-8-sig")
+        self._w = csv.writer(self._f)
+        self._w.writerow(self.ALANLAR)
+
+    def ekle(self, dosya_adi_: str, kare_no: int, zaman: float, netlik: float) -> None:
+        self._w.writerow((dosya_adi_, kare_no, f"{zaman:.3f}", f"{netlik:.1f}"))
+
+    def kapat(self) -> None:
+        self._f.close()
+
+
+def kontak_sayfasi(dosyalar: Sequence[Path], hedef: Path, en_fazla: int = 48,
+                   sutun: int = 6, hucre_genisligi: int = 320) -> Optional[Path]:
+    """Yazılan karelerden eşit aralıkla seçip tek bir ızgara görseli yapar."""
+    if not dosyalar:
+        return None
+    adet = min(en_fazla, len(dosyalar))
+    secilen: List[Path] = [dosyalar[int(i * len(dosyalar) / adet)] for i in range(adet)]
+    kucukler = []
+    for d in secilen:
+        g = oku(d)
+        if g is None:
+            continue
+        y, x = g.shape[:2]
+        kucukler.append(cv2.resize(g, (hucre_genisligi, max(1, round(y * hucre_genisligi / x))),
+                                   interpolation=cv2.INTER_AREA))
+    if not kucukler:
+        return None
+    hucre_yuksekligi = max(k.shape[0] for k in kucukler)
+    bosluk = 4
+    sutun = min(sutun, len(kucukler))
+    satir = -(-len(kucukler) // sutun)
+    tuval = np.full((satir * (hucre_yuksekligi + bosluk) + bosluk,
+                     sutun * (hucre_genisligi + bosluk) + bosluk, 3), 24, np.uint8)
+    for i, k in enumerate(kucukler):
+        r, c = divmod(i, sutun)
+        y0 = bosluk + r * (hucre_yuksekligi + bosluk)
+        x0 = bosluk + c * (hucre_genisligi + bosluk)
+        tuval[y0:y0 + k.shape[0], x0:x0 + k.shape[1]] = k
+    yaz(hedef, tuval, "jpg", 90)
+    return hedef
