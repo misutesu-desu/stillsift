@@ -27,7 +27,6 @@ from . import tokenlar as tk_
 from .bilesenler import (Dil, FilmSeridi, KaydirmaPaneli, Onay, Onizleme, Segmentler, Tema,
                          VideoListesi, cerceve, dugme, etiket, giris, olcek_ayarla, px,
                          sayi_kutusu)
-from .ceviri import sistem_dili
 
 try:
     from tkinterdnd2 import DND_FILES, TkinterDnD
@@ -72,7 +71,7 @@ class Uygulama:
         self.kok = kok
         olcek_ayarla(kok)
         self.ayar = ayar_dosyasi.yukle()
-        self.dil = Dil(self.ayar["dil"] or sistem_dili())
+        self.dil = Dil(self.ayar["dil"] or "en")
         self.tema = Tema(self.ayar["tema"] or ("koyu" if sistem_koyu_mu() else "acik"))
         self.videolar: List[Video] = []
         self.secili: Optional[int] = None
@@ -387,10 +386,11 @@ class Uygulama:
 
     def _sablon_ornegi(self) -> None:
         sablon = self.v["ad_sablonu"].get()
-        hata = cikti.sablonu_dogrula(sablon)
+        hata = cikti.sablon_hatasi(sablon)
         t = self.tema.t
         if hata:
-            self.sablon_bilgi.configure(text=hata, fg=t["danger_text"])
+            anahtar, degerler = hata
+            self.sablon_bilgi.configure(text=self.dil(anahtar, **degerler), fg=t["danger_text"])
             return
         video = self.videolar[self.secili].yol.stem if self.secili is not None else "video"
         ad = cikti.dosya_adi(sablon, video, 123, 4.92, 1, self.v["bicim"].get())
@@ -659,9 +659,9 @@ class Uygulama:
             if k is None:
                 return None
             c.en_uzun_kenar = k
-        hata = cikti.sablonu_dogrula(c.ad_sablonu)
+        hata = cikti.sablon_hatasi(c.ad_sablonu)
         if hata:
-            messagebox.showerror(self.dil("hata_baslik"), hata)
+            messagebox.showerror(self.dil("hata_baslik"), self.dil(hata[0], **hata[1]))
             return None
         return IsAyari(secim, filtre, c, bas, bit, self.kok_klasor)
 

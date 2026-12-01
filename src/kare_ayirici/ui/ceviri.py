@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-import ctypes
-import locale
-import sys
-
 DILLER = ("tr", "en")
 
 METIN = {
@@ -88,6 +84,10 @@ METIN = {
         "cikis_baslik": "Çıkılsın mı?",
         "cikis_metin": "Kare çıkarma sürüyor. Durdurup çıkılsın mı?",
         "video_acilamadi": "açılamadı",
+        "sablon_bos": "Dosya adı şablonu boş olamaz.",
+        "sablon_bilinmeyen": "Bilinmeyen alan: {alan}",
+        "sablon_numarasiz": "Şablona {kare}, {zaman} ya da {sira} ekle, yoksa bütün kareler aynı adı alır.",
+        "sablon_karakter": r'Dosya adında şu karakterler olamaz: < > : " / \ | ? *',
         "png": "PNG",
         "jpg": "JPG",
         "webp": "WebP",
@@ -171,22 +171,15 @@ METIN = {
         "cikis_baslik": "Quit?",
         "cikis_metin": "Frame extraction is running. Stop it and quit?",
         "video_acilamadi": "could not be opened",
+        "sablon_bos": "The file name template is empty.",
+        "sablon_bilinmeyen": "Unknown field: {alan}",
+        "sablon_numarasiz": "Add {kare}, {zaman} or {sira}, otherwise every frame gets the same name.",
+        "sablon_karakter": r'File names cannot contain < > : " / \ | ? *',
         "png": "PNG",
         "jpg": "JPG",
         "webp": "WebP",
     },
 }
-
-
-def sistem_dili() -> str:
-    if sys.platform == "win32":
-        try:
-            dil = ctypes.windll.kernel32.GetUserDefaultUILanguage()
-            return "tr" if dil & 0x3FF == 0x1F else "en"
-        except (AttributeError, OSError):
-            pass
-    kod = (locale.getlocale()[0] or "").lower()
-    return "tr" if kod.startswith(("tr", "turkish")) else "en"
 
 
 def metin(dil: str, anahtar: str, **degerler) -> str:
