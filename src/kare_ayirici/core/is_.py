@@ -102,7 +102,7 @@ def tek_video(video: Path, ayar: IsAyari, geri: Optional[IlerlemeGeri] = None,
     if bilgi.sure and bitis is not None:
         bitis = min(bitis, bilgi.sure)
     if bitis is not None and ayar.baslangic >= bitis:
-        sonuc.hata = "Başlangıç zamanı bitişten ya da videonun sonundan sonra."
+        sonuc.hata = "The start time is after the end time or past the end of the video."
         return sonuc
     aralik = (bitis - ayar.baslangic) if bitis is not None else 0.0
 
@@ -157,7 +157,7 @@ def tek_video(video: Path, ayar: IsAyari, geri: Optional[IlerlemeGeri] = None,
         # Durdurulsa da en net kare modunda bekleyen son aday yazılır.
         isle(secici.bitir())
     except OSError as h:
-        sonuc.hata = f"Kare yazılamadı: {h}"
+        sonuc.hata = f"Could not write a frame: {h}"
     except VideoHatasi as h:
         sonuc.hata = str(h)
     finally:

@@ -69,7 +69,7 @@ def _kisa_yol(yol: Path) -> str:
 def ac(yol: Path) -> cv2.VideoCapture:
     yol = Path(yol)
     if not yol.is_file():
-        raise VideoHatasi(f"Dosya bulunamadı: {yol}")
+        raise VideoHatasi(f"File not found: {yol}")
     # Önce FFmpeg arka ucu: kare sırası ve zamanı aramadan sonra da güvenilir.
     # Açamazsa OpenCV'nin seçtiği arka uç denenir.
     for aday in (str(yol), _kisa_yol(yol)):
@@ -80,7 +80,7 @@ def ac(yol: Path) -> cv2.VideoCapture:
                 cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1)
                 return cap
             cap.release()
-    raise VideoHatasi(f"Video açılamadı: {yol.name}")
+    raise VideoHatasi(f"Could not open the video: {yol.name}")
 
 
 def _fps(cap: cv2.VideoCapture) -> float:
@@ -95,7 +95,7 @@ def bilgi_al(yol: Path) -> VideoBilgisi:
         kare_sayisi = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
         ok, kare = cap.read()
         if not ok:
-            raise VideoHatasi(f"Videoda okunabilir kare yok: {Path(yol).name}")
+            raise VideoHatasi(f"No readable frames in the video: {Path(yol).name}")
         # Dönüş uygulandıktan sonraki gerçek boyut ilk kareden gelir.
         yukseklik, genislik = kare.shape[:2]
     finally:
@@ -119,7 +119,7 @@ def onizleme(yol: Path, an: Optional[float] = None) -> np.ndarray:
             cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
             ok, kare = cap.read()
         if not ok:
-            raise VideoHatasi(f"Önizleme alınamadı: {Path(yol).name}")
+            raise VideoHatasi(f"Could not load a preview: {Path(yol).name}")
         return kare
     finally:
         cap.release()

@@ -34,11 +34,11 @@ class SecimAyari:
 
     def dogrula(self, aralik_suresi: float) -> None:
         if self.mod not in MODLAR:
-            raise ValueError(f"Bilinmeyen seçim modu: {self.mod}")
+            raise ValueError(f"Unknown selection mode: {self.mod}")
         if self.mod in ("her_n", "saniyede", "toplam") and not self.deger > 0:
-            raise ValueError("Seçim değeri sıfırdan büyük olmalı.")
+            raise ValueError("The selection value must be greater than zero.")
         if self.mod == "toplam" and aralik_suresi <= 0:
-            raise ValueError("Toplam kare sayısı için videonun süresi bilinmeli.")
+            raise ValueError("N in total needs the video length, and it could not be read.")
 
 
 @dataclass

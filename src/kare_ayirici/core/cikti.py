@@ -6,7 +6,7 @@ import csv
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional, Sequence
+from typing import List, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
@@ -39,19 +39,37 @@ def zaman_metni(saniye: float) -> str:
     return f"{s:02d}-{d:02d}-{sn:02d}-{ms:03d}"
 
 
-def sablonu_dogrula(sablon: str) -> Optional[str]:
-    """Sorun varsa açıklamasını, yoksa None döndürür."""
+SABLON_HATALARI = {
+    "sablon_bos": "The file name template is empty.",
+    "sablon_bilinmeyen": "Unknown field: {alan}",
+    "sablon_numarasiz": "Add {kare}, {zaman} or {sira}, otherwise every frame gets the same name.",
+    "sablon_karakter": r'File names cannot contain < > : " / \ | ? *',
+}
+
+
+def sablon_hatasi(sablon: str) -> Optional[Tuple[str, dict]]:
+    """Sorun varsa (hata anahtarı, değerler), yoksa None. Arayüz anahtarı çevirir."""
     if not sablon.strip():
-        return "Ad şablonu boş olamaz."
+        return "sablon_bos", {}
     alanlar = re.findall(r"{([^{}]*)}", sablon)
     bilinmeyen = [a for a in alanlar if a not in SABLON_ALANLARI]
     if bilinmeyen:
-        return "Bilinmeyen alan: {" + bilinmeyen[0] + "}"
+        return "sablon_bilinmeyen", {"alan": "{" + bilinmeyen[0] + "}"}
     if "kare" not in alanlar and "zaman" not in alanlar and "sira" not in alanlar:
-        return "Şablonda {kare}, {zaman} ya da {sira} olmalı, yoksa dosyalar birbirinin üzerine yazılır."
+        return "sablon_numarasiz", {}
     if _YASAK.search(re.sub(r"{[^{}]*}", "", sablon)):
-        return 'Dosya adında şu karakterler olamaz: < > : " / \\ | ? *'
+        return "sablon_karakter", {}
     return None
+
+
+def sablonu_dogrula(sablon: str) -> Optional[str]:
+    """Sorun varsa İngilizce açıklamasını, yoksa None döndürür."""
+    hata = sablon_hatasi(sablon)
+    if hata is None:
+        return None
+    anahtar, degerler = hata
+    metin = SABLON_HATALARI[anahtar]
+    return metin.replace("{alan}", degerler["alan"]) if degerler else metin
 
 
 def dosya_adi(sablon: str, video: str, kare_no: int, zaman: float, sira_no: int,
@@ -86,9 +104,9 @@ def kodla(goruntu: np.ndarray, bicim: str, kalite: int = 95) -> bytes:
     elif bicim == "png":
         ok, veri = cv2.imencode(".png", goruntu, [cv2.IMWRITE_PNG_COMPRESSION, 3])
     else:
-        raise ValueError(f"Bilinmeyen biçim: {bicim}")
+        raise ValueError(f"Unknown format: {bicim}")
     if not ok:
-        raise RuntimeError("Kare kodlanamadı.")
+        raise RuntimeError("Could not encode the frame.")
     return veri.tobytes()
 
 
