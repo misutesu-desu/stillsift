@@ -6,7 +6,7 @@ DILLER = ("tr", "en")
 
 METIN = {
     "tr": {
-        "baslik": "Kare Ayırıcı",
+        "baslik": "Stillsift",
         "dil_dugme": "English",
         "tema_koyu": "Koyu tema",
         "tema_acik": "Açık tema",
@@ -85,7 +85,7 @@ METIN = {
         "cikis_metin": "Kare çıkarma sürüyor. Durdurup çıkılsın mı?",
         "video_acilamadi": "açılamadı",
         "sponsor": "Destek ol",
-        "sponsor_notu": "Kare Ayırıcı ücretsiz ve açık kaynak. İşine yaradıysa GitHub Sponsors üzerinden geliştirilmesine destek olabilirsin.",
+        "sponsor_notu": "Stillsift ücretsiz ve açık kaynak. İşine yaradıysa GitHub Sponsors üzerinden geliştirilmesine destek olabilirsin.",
         "sablon_bos": "Dosya adı şablonu boş olamaz.",
         "sablon_bilinmeyen": "Bilinmeyen alan: {alan}",
         "sablon_numarasiz": "Şablona {frame}, {time} ya da {index} ekle, yoksa bütün kareler aynı adı alır.",
@@ -95,7 +95,7 @@ METIN = {
         "webp": "WebP",
     },
     "en": {
-        "baslik": "Kare Ayırıcı",
+        "baslik": "Stillsift",
         "dil_dugme": "Türkçe",
         "tema_koyu": "Dark theme",
         "tema_acik": "Light theme",
@@ -174,7 +174,7 @@ METIN = {
         "cikis_metin": "Frame extraction is running. Stop it and quit?",
         "video_acilamadi": "could not be opened",
         "sponsor": "Sponsor",
-        "sponsor_notu": "Kare Ayırıcı is free and open source. If it saved you some time, you can support its development on GitHub Sponsors.",
+        "sponsor_notu": "Stillsift is free and open source. If it saved you some time, you can support its development on GitHub Sponsors.",
         "sablon_bos": "The file name template is empty.",
         "sablon_bilinmeyen": "Unknown field: {alan}",
         "sablon_numarasiz": "Add {frame}, {time} or {index}, otherwise every frame gets the same name.",
