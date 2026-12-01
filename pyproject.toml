@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kare-ayirici"
+description = "Videoyu karelerine ayıran, net ve farklı kareleri seçebilen Windows uygulaması"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = [
+    "opencv-python-headless>=4.8",
+    "numpy",
+]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+dnd = ["tkinterdnd2>=0.4"]
+test = ["pytest>=7"]
+build = ["pyinstaller>=6", "pillow>=10", "tkinterdnd2>=0.4"]
+
+[project.gui-scripts]
+kare-ayirici = "kare_ayirici.ui.uygulama:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "kare_ayirici.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+kare_ayirici = ["assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.pyright]
+extraPaths = ["src", "tests"]
