@@ -516,7 +516,7 @@ class Uygulama:
         else:
             vd.bilgi = r
         self._listeyi_yenile()
-        if self.secili is not None and self.videolar[self.secili] is vd:
+        if self.secili is not None and self.secili < len(self.videolar) and self.videolar[self.secili] is vd:
             self._bilgiyi_goster()
 
     def _onizleme_geldi(self, vd: Video, r) -> None:
@@ -673,7 +673,8 @@ class Uygulama:
         ayar = self._is_ayari()
         if ayar is None:
             return
-        yollar = [vd.yol for vd in self.videolar if not vd.hata]
+        # Açılamayan videolar da gönderilir, sonuçta hata olarak raporlanır.
+        yollar = [vd.yol for vd in self.videolar]
         if ayar.secim.mod == "toplam" and ayar.bitis is None:
             for vd in self.videolar:
                 if vd.bilgi is not None and vd.bilgi.sure <= 0:

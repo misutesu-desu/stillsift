@@ -105,3 +105,16 @@ def test_tema_dil_ve_ayarlar(app):
     kayit = ayarlar.yukle()
     assert kayit["tema"] == app.tema.ad and kayit["dil"] == app.dil.kod
     assert kayit["mod"] == "sahne"
+
+
+def test_acilamayan_videolar_hata_olarak_raporlanir(app, tmp_path, monkeypatch):
+    bozuk = tmp_path / "bozuk.mp4"
+    bozuk.write_bytes(b"")
+    app.dosyalari_ekle([bozuk])
+    bekle(app, lambda: app.videolar[0].hata is not None)
+    hatalar = []
+    monkeypatch.setattr(uygulama.messagebox, "showerror", lambda *a, **k: hatalar.append(a))
+    app.baslat_durdur()
+    bekle(app, lambda: app.is_dur is None)
+    assert app.durum_anahtari[0] == "hatali_videolar"
+    assert len(hatalar) == 1
