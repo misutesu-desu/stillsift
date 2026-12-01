@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kare Ayırıcı: split videos into sharp frames</title>
+<meta name="description" content="Free Windows app that splits videos into frames. Pick frames per second, a fixed total or one per scene, and skip blurry and near-duplicate frames. Runs locally.">
+<meta property="og:title" content="Kare Ayırıcı">
+<meta property="og:description" content="Split videos into frames and keep only the sharp, distinct ones. Free, local, open source.">
+<meta property="og:image" content="https://misutesu.com/kare-ayirici/ikon.png">
+<meta property="og:url" content="https://misutesu.com/kare-ayirici/">
+<link rel="icon" href="ikon.png">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #eee7db;
+  --surface: #f4efe6;
+  --surface-2: #fffaf1;
+  --text: #2a1f17;
+  --text-weak: #62514a;
+  --line: #d9cfc0;
+  --line-strong: #857362;
+  --accent: #a8241c;
+  --on-accent: #fffaf1;
+  --accent-text: #9c1f18;
+  --focus: #2a1f17;
+  --film: #2a1f17;
+  --film-hole: #eee7db;
+  --film-frame: #3d3027;
+  --sans: Bahnschrift, "DIN Alternate", "Barlow", "Segoe UI", system-ui, sans-serif;
+  --mono: Consolas, "SF Mono", "Cascadia Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #19130f;
+    --surface: #1f1813;
+    --surface-2: #2a211a;
+    --text: #f1e6d6;
+    --text-weak: #b8a690;
+    --line: #3d3128;
+    --line-strong: #8c7a66;
+    --accent: #e0533f;
+    --on-accent: #1f1813;
+    --accent-text: #f2806d;
+    --focus: #f1e6d6;
+    --film: #0f0b08;
+    --film-hole: #19130f;
+    --film-frame: #241c16;
+  }
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.5;
+}
+a { color: var(--accent-text); text-underline-offset: 3px; }
+.skip { position: absolute; left: 8px; top: -48px; padding: 8px 12px; background: var(--surface-2); color: var(--text); z-index: 2; }
+.skip:focus { top: 8px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+@media (max-width: 520px) { .wrap { padding: 0 16px; } }
+
+header.top { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; font-size: 15px; }
+header.top .name { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+header.top nav { display: flex; gap: 20px; }
+header.top nav a { color: var(--text-weak); text-decoration: none; }
+header.top nav a:hover { color: var(--text); text-decoration: underline; }
+
+.hero { padding: 56px 0 40px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 48px; align-items: end; }
+@media (max-width: 820px) { .hero { grid-template-columns: 1fr; gap: 24px; padding-top: 32px; } }
+h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 5.2vw + 0.6rem, 4.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+h1 .mark { box-shadow: inset 0 -0.14em 0 var(--accent); }
+.lede { margin: 0 0 24px; font-size: 19px; color: var(--text-weak); max-width: 46ch; text-wrap: pretty; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn {
+  display: inline-block; padding: 10px 18px; font: inherit; font-weight: 600; text-decoration: none;
+  border: 1px solid var(--line-strong); color: var(--text); background: var(--surface-2);
+}
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn:hover { filter: brightness(1.06); }
+.meta { margin-top: 12px; font-family: var(--mono); font-size: 13px; color: var(--text-weak); }
+
+/* Film strip demo */
+.demo { background: var(--surface); padding: 32px 0 40px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.demo h2 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+.demo .hint { margin: 0 0 20px; color: var(--text-weak); max-width: 65ch; }
+.modes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; }
+.modes button {
+  font: inherit; font-size: 15px; padding: 6px 12px; cursor: pointer; border: 0;
+  background: transparent; color: var(--text-weak); border-bottom: 2px solid transparent;
+}
+.modes button[aria-pressed="true"] { color: var(--text); background: var(--bg); border-bottom-color: var(--accent-text); }
+.strip-scroll { overflow-x: auto; padding-bottom: 4px; }
+.strip {
+  --hole: 7px;
+  position: relative; display: grid; grid-template-columns: repeat(24, 64px); gap: 6px;
+  padding: 22px 8px; width: max-content;
+  background-color: var(--film);
+  background-image:
+    repeating-linear-gradient(90deg, var(--film-hole) 0 9px, transparent 9px 16px),
+    repeating-linear-gradient(90deg, var(--film-hole) 0 9px, transparent 9px 16px);
+  background-size: 100% var(--hole), 100% var(--hole);
+  background-repeat: no-repeat;
+  background-position: 6px 7px, 6px calc(100% - 7px);
+}
+.frame { position: relative; height: 46px; background: var(--film-frame); }
+.frame i { position: absolute; inset: 0; }
+.frame.blur i { filter: blur(2.4px); }
+.frame.off { opacity: 0.28; }
+.frame.on::after { content: ""; position: absolute; inset: -4px; border: 3px solid var(--accent); }
+.frame span { position: absolute; left: 3px; bottom: 1px; font: 10px/1 var(--mono); color: #fff8; }
+.caption { margin: 14px 0 0; font-family: var(--mono); font-size: 14px; color: var(--text-weak); min-height: 3em; }
+.caption b { color: var(--text); font-weight: 600; }
+
+section.block { padding: 56px 0 8px; }
+section.block h2 { margin: 0 0 20px; font-size: 26px; font-weight: 600; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 48px; }
+@media (max-width: 720px) { .cols { grid-template-columns: 1fr; } }
+dl { margin: 0; }
+dt { font-weight: 600; margin-top: 18px; }
+dd { margin: 4px 0 0; color: var(--text-weak); max-width: 60ch; }
+code { font-family: var(--mono); font-size: 0.92em; background: var(--surface-2); padding: 1px 5px; border: 1px solid var(--line); }
+p { max-width: 65ch; }
+
+.support { margin: 64px 0 0; padding: 32px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; }
+@media (max-width: 720px) { .support { grid-template-columns: 1fr; } }
+.support p { margin: 0; }
+footer { padding: 24px 0 40px; font-size: 14px; color: var(--text-weak); }
+footer a { color: inherit; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+  <header class="top">
+    <span class="name"><img src="ikon.png" width="28" height="28" alt=""> Kare Ayırıcı</span>
+    <nav>
+      <a href="https://github.com/misutesu-desu/kare-ayirici">GitHub</a>
+      <a href="https://github.com/sponsors/misutesu-desu">Sponsor</a>
+    </nav>
+  </header>
+</div>
+
+<main id="main">
+<div class="wrap">
+  <div class="hero">
+    <h1>Split a video into frames. Keep the <span class="mark">sharp</span> ones.</h1>
+    <div>
+      <p class="lede">A free Windows app for pulling stills out of video. Pick a few frames per second, a fixed total or one per scene, and let it drop the blurry and near-identical frames for you.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/misutesu-desu/kare-ayirici/releases/latest/download/KareAyirici.exe">Download for Windows</a>
+        <a class="btn" href="https://github.com/misutesu-desu/kare-ayirici">Source code</a>
+      </div>
+      <div class="meta">Windows 10 and 11 · single exe · MIT · runs offline</div>
+    </div>
+  </div>
+</div>
+
+<section class="demo" aria-labelledby="demo-title">
+  <div class="wrap">
+    <h2 id="demo-title">What gets picked</h2>
+    <p class="hint">Twenty-four frames from a made-up clip with three shots. Some are motion blurred, the middle shot barely moves. Switch modes to see which frames would be saved.</p>
+    <div class="modes" role="group" aria-label="Selection mode">
+      <button type="button" data-mode="all" aria-pressed="false">All</button>
+      <button type="button" data-mode="nth" aria-pressed="false">Every 4th</button>
+      <button type="button" data-mode="sharp" aria-pressed="true">Sharpest of every 4</button>
+      <button type="button" data-mode="clean" aria-pressed="false">Sharpest, skip similar</button>
+      <button type="button" data-mode="scene" aria-pressed="false">One per scene</button>
+    </div>
+    <div class="strip-scroll"><div class="strip" id="strip" aria-hidden="true"></div></div>
+    <p class="caption" id="caption" aria-live="polite"></p>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="block" aria-labelledby="features">
+    <h2 id="features">What you can set</h2>
+    <div class="cols">
+      <dl>
+        <dt>A whole queue</dt>
+        <dd>Drop in one video, several, or a folder. Each one gets its own <code>videoname_kareler</code> folder.</dd>
+        <dt>Part of a video</dt>
+        <dd>Start and end times like <code>1:30</code> or <code>90</code>.</dd>
+        <dt>Five ways to pick</dt>
+        <dd>All, every Nth, N per second, N in total, or on scene change.</dd>
+        <dt>Sharpest of each interval</dt>
+        <dd>Ask for 300 frames and get the 300 least blurry ones, still spread across the clip.</dd>
+      </dl>
+      <dl>
+        <dt>Blur and duplicate filters</dt>
+        <dd>A sharpness threshold, and a check against the last saved frame so static shots don't fill the folder.</dd>
+        <dt>Output</dt>
+        <dd>PNG, JPG or WebP, optional downscaling, and file names from a template such as <code>{video}_{zaman}</code>.</dd>
+        <dt>Extras for datasets</dt>
+        <dd>A CSV with frame number, timestamp and sharpness for every saved frame, and a contact sheet of the results.</dd>
+        <dt>English or Turkish</dt>
+        <dd>Light and dark theme. Settings are remembered.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="scores">
+    <h2 id="scores">How the scores work</h2>
+    <p>Sharpness is the variance of the Laplacian on a grayscale copy of the frame, scaled to 640 px wide. Crisp edges score high, blur scores low. The right threshold depends on the footage, so when you select a video the app samples a dozen frames and shows the median as a starting point.</p>
+    <p>Similarity is a 64-bit difference hash compared with the last frame that was written. The default only drops frames that are nearly identical.</p>
+    <p>Typical uses: LoRA and other training datasets, photogrammetry and Gaussian splatting input, reference boards, thumbnails.</p>
+  </section>
+
+  <div class="support">
+    <p>Kare Ayırıcı is free and open source. If it saved you an afternoon of scrubbing through footage, sponsoring on GitHub is what keeps it maintained.</p>
+    <a class="btn" href="https://github.com/sponsors/misutesu-desu">Sponsor on GitHub</a>
+  </div>
+
+</div>
+</main>
+
+<div class="wrap">
+  <footer>
+    Made by <a href="https://github.com/misutesu-desu">misutesu</a>. Found a bug? <a href="https://github.com/misutesu-desu/kare-ayirici/issues">Open an issue</a>.
+  </footer>
+</div>
+
+<script>
+// Demo data: 24 frames, 3 shots. netlik is sharpness 0-100, grup marks frames that look the same.
+const kareler = [
+  [72, 0, 0], [18, 0, 0], [80, 0, 0], [41, 0, 0], [66, 0, 1], [23, 0, 1], [88, 0, 2], [70, 0, 2],
+  [75, 1, 3], [77, 1, 3], [74, 1, 3], [79, 1, 3], [76, 1, 3], [78, 1, 3], [73, 1, 3], [81, 1, 3],
+  [30, 2, 4], [64, 2, 5], [15, 2, 5], [86, 2, 6], [52, 2, 7], [20, 2, 7], [91, 2, 8], [44, 2, 8],
+].map(([netlik, sahne, grup], i) => ({ i, netlik, sahne, grup }));
+const renk = [[28, 62, 48], [205, 38, 58], [12, 70, 52]];
+
+const serit = document.getElementById("strip");
+kareler.forEach(k => {
+  const d = document.createElement("div");
+  d.className = "frame" + (k.netlik < 35 ? " blur" : "");
+  const [h, s, l] = renk[k.sahne];
+  const kay = (k.i * 9) % 60;
+  d.innerHTML = `<i style="background:radial-gradient(circle at ${20 + kay}% 45%, hsl(${h} ${s}% ${l + 18}%) 0 18%, transparent 19%), linear-gradient(160deg, hsl(${h} ${s}% ${l}%), hsl(${h + 20} ${s}% ${l - 22}%))"></i><span>${k.i + 1}</span>`;
+  serit.appendChild(d);
+});
+
+function enNetler(boyut) {
+  const secilen = [];
+  for (let b = 0; b < kareler.length; b += boyut) {
+    const kova = kareler.slice(b, b + boyut);
+    secilen.push(kova.reduce((a, c) => (c.netlik > a.netlik ? c : a)).i);
+  }
+  return secilen;
+}
+
+const modlar = {
+  all: () => ({ sec: kareler.map(k => k.i), not: "Every frame is written, including the blurry ones and the eight that look the same." }),
+  nth: () => ({ sec: kareler.filter(k => k.i % 4 === 0).map(k => k.i), not: "One frame out of every four. Frame 17 is blurry but lands on the step, so it is kept anyway." }),
+  sharp: () => ({ sec: enNetler(4), not: "Still six frames, one per group of four, but each one is the sharpest in its group." }),
+  clean: () => {
+    const sec = [];
+    let onceki = null;
+    for (const i of enNetler(4)) {
+      if (onceki !== null && kareler[onceki].grup === kareler[i].grup) continue;
+      sec.push(i); onceki = i;
+    }
+    return { sec, not: "Same as before, then frames that look like the last saved one are dropped. The static middle shot keeps one frame." };
+  },
+  scene: () => ({ sec: [0, 8, 16], not: "A new frame each time the picture changes noticeably. Turn on sharpest to get the best frame of each shot instead of the first." }),
+};
+
+const aciklama = document.getElementById("caption");
+function goster(mod) {
+  const { sec, not } = modlar[mod]();
+  const kume = new Set(sec);
+  [...serit.children].forEach((d, i) => {
+    d.classList.toggle("on", kume.has(i));
+    d.classList.toggle("off", !kume.has(i));
+  });
+  aciklama.innerHTML = `<b>${sec.length} of 24 saved.</b> ${not}`;
+  document.querySelectorAll(".modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mod)));
+}
+document.querySelectorAll(".modes button").forEach(b => b.addEventListener("click", () => goster(b.dataset.mode)));
+goster("sharp");
+</script>
+</body>
+</html>
