@@ -98,3 +98,9 @@ def test_durdurunca_en_net_aday_yazilir(degisen_video, monkeypatch):
 
     s = tek_video(degisen_video, IsAyari(secim=SecimAyari("toplam", 2, en_net=True)), geri, dur)
     assert s.durduruldu and s.yazilan == 1
+
+
+def test_klasor_olusturulamazsa_digerleri_surer(degisen_video, sahneli_video):
+    cikti_klasoru(degisen_video, None).write_text("klasör değil dosya", encoding="utf-8")
+    sonuclar = calistir([degisen_video, sahneli_video], IsAyari(secim=SecimAyari("toplam", 2)))
+    assert sonuclar[0].hata and sonuclar[1].yazilan == 2

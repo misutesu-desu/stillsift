@@ -102,11 +102,10 @@ def tek_video(video: Path, ayar: IsAyari, geri: Optional[IlerlemeGeri] = None,
         sonuc.hata = hata
         return sonuc
 
-    klasor.mkdir(parents=True, exist_ok=True)
     toplam = int(round(aralik * bilgi.fps)) if bilgi.fps else bilgi.kare_sayisi
     basamak = max(6, len(str(bilgi.kare_sayisi)))
     yazilanlar: List[Path] = []
-    kayit = cikti.CsvKaydi(klasor / cikti.CSV_ADI) if c.csv else None
+    kayit: Optional[cikti.CsvKaydi] = None
     okunan = 0
     son_bildirim = 0.0
 
@@ -130,6 +129,9 @@ def tek_video(video: Path, ayar: IsAyari, geri: Optional[IlerlemeGeri] = None,
                 kayit.ekle(ad, k.sira + 1, k.zaman, k.netlik)
 
     try:
+        klasor.mkdir(parents=True, exist_ok=True)
+        if c.csv:
+            kayit = cikti.CsvKaydi(klasor / cikti.CSV_ADI)
         for kare in kareleri_gez(video, ayar.baslangic, bitis, secici.cozulsun_mu,
                                  dur.is_set if dur else None):
             okunan += 1
@@ -164,5 +166,9 @@ def calistir(videolar: Sequence[Path], ayar: IsAyari, geri: Optional[IlerlemeGer
     for i, v in enumerate(videolar, 1):
         if dur is not None and dur.is_set():
             break
-        sonuclar.append(tek_video(v, ayar, geri, dur, i, len(videolar)))
+        try:
+            sonuclar.append(tek_video(v, ayar, geri, dur, i, len(videolar)))
+        except Exception as h:  # bir videodaki beklenmeyen hata diğerlerini durdurmasın
+            sonuclar.append(Sonuc(Path(v), cikti_klasoru(Path(v), ayar.kok_klasor),
+                                  hata=f"{type(h).__name__}: {h}"))
     return sonuclar
