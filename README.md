@@ -1,73 +1,69 @@
 # Kare Ayırıcı
 
-[English](README.en.md)
+A Windows app that splits videos into frames. You pick what gets saved: every frame, a few per second, a fixed total, or one per scene. It can skip blurry frames and near-duplicates, and pick the sharpest frame out of each interval.
 
-Videoyu karelerine ayırıp bir klasöre yazan Windows uygulaması. Her kareyi almak zorunda değilsin: saniyede belli sayıda kare, toplamda belli sayıda kare ya da her sahneden bir kare seçebilirsin. Bulanık ve birbirinin aynısı kareleri atlayabilir, her aralıktan en net kareyi seçtirebilirsin.
+Everything runs locally. Nothing is uploaded.
 
-Her şey bilgisayarında çalışır. Video hiçbir yere yüklenmez.
+[Website](https://misutesu.com/kare-ayirici/) · [Download](../../releases/latest) · [Türkçe](README.tr.md)
 
-## İndir
+## Download
 
-[Releases](../../releases/latest) sayfasından `KareAyirici.exe` dosyasını indirip çalıştır. Kurulum gerekmez.
+Grab `KareAyirici.exe` from the [latest release](../../releases/latest). It's a single file, no installer.
 
-Windows SmartScreen imzasız uygulamalarda uyarı gösterebilir. Ek bilgi, ardından Yine de çalıştır ile açılır.
+The exe isn't code signed, so SmartScreen will probably warn you the first time. Click More info, then Run anyway. If you'd rather not trust a binary, see [Run from source](#run-from-source).
 
-## Ne yapabilir
+## What it does
 
-- Birden çok videoyu sıraya koyup tek seferde işler. Videoları pencereye sürükleyip bırakabilirsin.
-- Başlangıç ve bitiş zamanı vererek videonun yalnızca bir bölümünü işler.
-- Seçim modları:
-  - **Hepsi:** her kare.
-  - **Her N karede:** örneğin her 10 karede bir.
-  - **Saniyede N:** videonun kare hızından bağımsız, örneğin saniyede 2 kare.
-  - **Toplam N:** aralığı N eşit parçaya böler, her parçadan bir kare alır.
-  - **Sahne değişiminde:** görüntü belirgin değişince yeni sahne sayar, her sahneden bir kare alır.
-- **Her aralığın en net karesi:** tam o anki kare yerine, o aralıktaki en keskin kareyi alır. Veri seti ve fotogrametri için kullanışlı.
-- **Bulanık kareleri atla:** netlik puanı eşiğin altındaki kareleri yazmaz. Seçilen videonun ortanca netliği önizlemenin altında görünür, eşiği ona göre ayarlayabilirsin.
-- **Benzer kareleri atla:** bir önceki yazılan kareye çok benzeyen kareleri yazmaz. Durağan sahnelerde yüzlerce kopya karenin önüne geçer.
-- PNG, JPG ya da WebP. İstersen en uzun kenarı küçültür.
-- Dosya adı şablonu: `{video}`, `{kare}`, `{zaman}`, `{sira}`. Örnek: `{video}_{zaman}` ile `tatil_00-01-04-920.png`.
-- Her kare için dosya adı, kare numarası, zaman ve netlik puanını `_kareler.csv` dosyasına yazar.
-- Seçilen karelerden `_kontak.jpg` adında tek bir ızgara görseli oluşturur.
-- Türkçe ve İngilizce arayüz, açık ve koyu tema. Ayarlar bir sonraki açılışta hatırlanır.
+Add one video or a whole folder, drag and drop works. Set a start and end time if you only need part of it. Then choose how frames are picked:
 
-Kareler varsayılan olarak videonun yanındaki `videoadı_kareler` klasörüne yazılır. Kayıt bölümünden başka bir ana klasör seçebilirsin.
+| Mode | What you get |
+|---|---|
+| All | Every frame |
+| Every Nth | One frame out of every N |
+| N per second | N frames per second of video, whatever the frame rate |
+| N in total | The range split into N equal parts, one frame from each |
+| On scene change | One frame each time the picture changes noticeably |
 
-## Netlik ve benzerlik nasıl ölçülüyor
+Two options make the result a lot more usable:
 
-Netlik puanı, karenin 640 piksel genişliğe küçültülmüş gri halinin Laplace varyansıdır. Keskin kenarlı karelerde yüksek, bulanık karelerde düşük çıkar. Puan videonun içeriğine bağlıdır, sabit bir doğru eşik yoktur. Bu yüzden uygulama seçilen videodan 12 kare örnekleyip ortanca puanı gösterir.
+- **Sharpest of each interval.** Instead of the frame that happens to land on the timestamp, it takes the sharpest one in that interval. If you ask for 300 frames from a shaky drone clip, you get the 300 least blurry ones, spread evenly.
+- **Skip blurry and similar frames.** A sharpness threshold drops motion blur. A similarity check drops frames that look almost the same as the last one written, which matters a lot for talking heads and static shots.
 
-Benzerlik için her karenin 64 bitlik fark özeti çıkarılır. İki özet arasında kaç bit farklı olduğu, karelerin ne kadar farklı olduğunu gösterir. Varsayılan 6, neredeyse aynı kareleri atlar. Sayıyı büyüttükçe daha az benzeyen kareler de atlanır.
+Output can be PNG, JPG or WebP, optionally downscaled. File names come from a template like `{video}_{zaman}`, which gives `holiday_00-01-04-920.png`. The fields are Turkish: `{kare}` is the frame number, `{zaman}` the timestamp, `{sira}` the output order. You can also get a CSV with the frame number, time and sharpness score of every saved frame, and a contact sheet with a grid of the results.
 
-## Kaynaktan çalıştır
+Frames go into a `videoname_kareler` folder next to each video unless you pick another location.
 
-Python 3.9 ya da daha yenisi gerekir.
+The interface is English by default and can be switched to Turkish. There's a light and a dark theme, and settings are remembered between runs.
+
+## How the scores work
+
+Sharpness is the variance of the Laplacian on a grayscale copy of the frame scaled to 640 px wide. Crisp edges give high values, blur gives low ones. The number depends a lot on the footage, so there's no universal threshold. When you select a video the app samples 12 frames and shows the median, so you have something to compare against.
+
+Similarity uses a 64-bit difference hash. The setting is how many bits two frames must differ by to both be kept. The default of 6 only drops near-identical frames.
+
+## Who it's for
+
+Building a LoRA or other training dataset from long videos, without wading through thousands of near-identical images. Picking input frames for photogrammetry or Gaussian splatting. Reference boards, thumbnails, or just grabbing stills from a home video.
+
+## Run from source
+
+Needs Python 3.9 or newer.
 
 ```
-git clone <repo adresi>
+git clone https://github.com/misutesu-desu/kare-ayirici
 cd kare-ayirici
 pip install ".[dnd]"
 kare-ayirici
 ```
 
-Kurmadan denemek için `pip install opencv-python-headless numpy tkinterdnd2` ve ardından `python calistir.py`.
+To try it without installing: `pip install opencv-python-headless numpy tkinterdnd2`, then `python calistir.py`.
 
-## Testler
+Run the tests with `pip install ".[test,dnd]"` and `pytest`. Build the exe yourself with `pip install ".[build]"` and `python tools/derle.py`. Pushing a `v*` tag makes GitHub Actions build the exe and attach it to a release.
 
-```
-pip install ".[test,dnd]"
-pytest
-```
+## Support
 
-## Exe derleme
+Kare Ayırıcı is free and will stay that way. If it saved you an afternoon of scrubbing through footage, [sponsoring me on GitHub](https://github.com/sponsors/misutesu-desu) is the best way to keep it maintained. Bug reports and feature ideas in [Issues](../../issues) help too.
 
-```
-pip install ".[build]"
-python tools/derle.py
-```
-
-Çıktı `dist/KareAyirici.exe`. `v1.2.0` gibi bir etiket gönderildiğinde GitHub Actions aynı derlemeyi yapar ve exe'yi sürüme ekler. Etiket, `src/kare_ayirici/__init__.py` içindeki sürüm numarasıyla aynı olmalı.
-
-## Lisans
+## License
 
 MIT
