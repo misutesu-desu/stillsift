@@ -1,0 +1,34 @@
+name: Sürüm
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ".[build,test]"
+      - name: Etiket ile sürüm numarası aynı mı
+        shell: pwsh
+        run: |
+          $surum = python -c "import kare_ayirici; print(kare_ayirici.__version__)"
+          if ("v$surum" -ne "${{ github.ref_name }}") { Write-Error "Etiket ${{ github.ref_name }}, paket v$surum"; exit 1 }
+      - run: pytest -q
+      - run: python tools/derle.py
+      - name: Exe'yi sına
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\KareAyirici.exe -ArgumentList "--kontrol" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/KareAyirici.exe
+          generate_release_notes: true
