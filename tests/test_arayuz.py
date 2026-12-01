@@ -1,5 +1,7 @@
 """Arayüzü pencere göstermeden kurar ve bir işi baştan sona çalıştırır."""
 
+import gc
+import threading
 import time
 import tkinter as tk
 
@@ -13,15 +15,23 @@ def app(tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     try:
         kok = tk.Tk()
-    except tk.TclError:
-        pytest.skip("Tk kullanılamıyor")
+    except tk.TclError as h:
+        pytest.skip(f"Tk kullanılamıyor: {h}")
     kok.withdraw()
     a = uygulama.Uygulama(kok)
     yield a
+    # Önizleme ve netlik iş parçacıkları bitmeden yeni Tk kurulmasın.
+    son = time.monotonic() + 10
+    while threading.active_count() > 1 and time.monotonic() < son:
+        time.sleep(0.02)
     try:
         kok.destroy()
     except tk.TclError:
         pass  # test pencereyi zaten kapattı
+    # Tk değişkenleri çöp toplanırken yorumlayıcıya dokunur. Bu ana iş
+    # parçacığında olsun, arka plandaki bir iş parçacığında değil.
+    del a
+    gc.collect()
 
 
 def bekle(app, kosul, sure=20):

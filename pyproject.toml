@@ -33,6 +33,8 @@ kare_ayirici = ["assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Dosya tanıtıcısı düzeyinde yakalama Windows'ta Tcl başlatmasını bozuyor.
+addopts = "--capture=sys"
 
 [tool.pyright]
 extraPaths = ["src", "tests"]
