@@ -55,26 +55,42 @@ class Sonuc:
 IlerlemeGeri = Callable[[Ilerleme], None]
 
 
-def cikti_klasoru(video: Path, kok: Optional[Path]) -> Path:
-    ad = f"{video.stem}_kareler"
+def cikti_klasoru(video: Path, kok: Optional[Path], ek: str = "") -> Path:
+    ad = f"{video.stem}{ek}_kareler"
     return (Path(kok) / ad) if kok else video.with_name(ad)
+
+
+def cikti_klasorleri(videolar: Sequence[Path], kok: Optional[Path]) -> List[Path]:
+    """Her video için ayrı çıktı klasörü.
+
+    a.mp4 ile a.mkv ya da farklı klasörlerdeki aynı adlı videolar aynı klasöre
+    düşerse sonrakilerin klasör adına uzantı ve gerekirse sıra eklenir.
+    """
+    klasorler: List[Path] = []
+    gorulen = set()
+    for v in videolar:
+        v = Path(v)
+        k = cikti_klasoru(v, kok)
+        n = 1
+        while str(k).lower() in gorulen:
+            ek = f"_{v.suffix.lstrip('.')}" + (f"_{n}" if n > 1 else "")
+            k = cikti_klasoru(v, kok, ek)
+            n += 1
+        gorulen.add(str(k).lower())
+        klasorler.append(k)
+    return klasorler
 
 
 def dolu_klasorler(videolar: Sequence[Path], kok: Optional[Path]) -> List[Path]:
     """İçinde dosya olan çıktı klasörleri. Üzerine yazmadan önce sormak için."""
-    dolu = []
-    for v in videolar:
-        k = cikti_klasoru(Path(v), kok)
-        if k.is_dir() and any(k.iterdir()):
-            dolu.append(k)
-    return dolu
+    return [k for k in cikti_klasorleri(videolar, kok) if k.is_dir() and any(k.iterdir())]
 
 
 def tek_video(video: Path, ayar: IsAyari, geri: Optional[IlerlemeGeri] = None,
               dur: Optional[threading.Event] = None, video_no: int = 1,
-              video_sayisi: int = 1) -> Sonuc:
+              video_sayisi: int = 1, klasor: Optional[Path] = None) -> Sonuc:
     video = Path(video)
-    klasor = cikti_klasoru(video, ayar.kok_klasor)
+    klasor = klasor or cikti_klasoru(video, ayar.kok_klasor)
     sonuc = Sonuc(video, klasor)
     try:
         bilgi = bilgi_al(video)
@@ -163,12 +179,12 @@ def tek_video(video: Path, ayar: IsAyari, geri: Optional[IlerlemeGeri] = None,
 def calistir(videolar: Sequence[Path], ayar: IsAyari, geri: Optional[IlerlemeGeri] = None,
              dur: Optional[threading.Event] = None) -> List[Sonuc]:
     sonuclar = []
-    for i, v in enumerate(videolar, 1):
+    klasorler = cikti_klasorleri(videolar, ayar.kok_klasor)
+    for i, (v, k) in enumerate(zip(videolar, klasorler), 1):
         if dur is not None and dur.is_set():
             break
         try:
-            sonuclar.append(tek_video(v, ayar, geri, dur, i, len(videolar)))
+            sonuclar.append(tek_video(v, ayar, geri, dur, i, len(videolar), k))
         except Exception as h:  # bir videodaki beklenmeyen hata diğerlerini durdurmasın
-            sonuclar.append(Sonuc(Path(v), cikti_klasoru(Path(v), ayar.kok_klasor),
-                                  hata=f"{type(h).__name__}: {h}"))
+            sonuclar.append(Sonuc(Path(v), k, hata=f"{type(h).__name__}: {h}"))
     return sonuclar

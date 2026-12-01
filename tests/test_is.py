@@ -104,3 +104,15 @@ def test_klasor_olusturulamazsa_digerleri_surer(degisen_video, sahneli_video):
     cikti_klasoru(degisen_video, None).write_text("klasör değil dosya", encoding="utf-8")
     sonuclar = calistir([degisen_video, sahneli_video], IsAyari(secim=SecimAyari("toplam", 2)))
     assert sonuclar[0].hata and sonuclar[1].yazilan == 2
+
+
+def test_ayni_adli_videolar_ayri_klasore(degisen_video, tmp_path):
+    from kare_ayirici.core.is_ import cikti_klasorleri
+
+    ikinci = degisen_video.with_suffix(".mkv")
+    ikinci.write_bytes(degisen_video.read_bytes())
+    k1, k2 = cikti_klasorleri([degisen_video, ikinci], None)
+    assert k1 != k2 and k2.name == "değişen vídeo_mkv_kareler"
+    sonuclar = calistir([degisen_video, ikinci], IsAyari(secim=SecimAyari("toplam", 3)))
+    assert [s.yazilan for s in sonuclar] == [3, 3]
+    assert len(list(k1.iterdir())) == 3 and len(list(k2.iterdir())) == 3
